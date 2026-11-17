@@ -1,0 +1,7 @@
+POST https://localhost:15778/tags
+Content-Type: application/json
+
+{
+  "name": "Tag 1",
+  "color": "#FF0000"
+}
