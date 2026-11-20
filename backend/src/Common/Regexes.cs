@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Personal.Budget.App.Common;
+namespace Personal.Budget.Api.Common;
 
 public static partial class Regexes
 {

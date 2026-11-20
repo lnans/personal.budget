@@ -1,6 +1,6 @@
-using System.Diagnostics.CodeAnalysis;
+using Microsoft.AspNetCore.Http.HttpResults;
 
-namespace Personal.Budget.App.Common;
+namespace Personal.Budget.Api.Common;
 
 internal enum ErrorType
 {
@@ -10,64 +10,68 @@ internal enum ErrorType
     Conflict,
 }
 
-internal readonly record struct Error(ErrorType Type, string Code, string Description, string? Field = null)
+internal readonly record struct Error(
+    ErrorType Type,
+    string Code,
+    string Description,
+    string? Field = null
+)
 {
-    public static Error Failure(string code, string description) => new(ErrorType.Failure, code, description);
+    public static Error Failure(string code, string description) =>
+        new(ErrorType.Failure, code, description);
 
-    public static Error Validation(string code, string description) => new(ErrorType.Validation, code, description);
+    public static Error Validation(string code, string description) =>
+        new(ErrorType.Validation, code, description);
 
-    public static Error NotFound(string code, string description) => new(ErrorType.NotFound, code, description);
+    public static Error NotFound(string code, string description) =>
+        new(ErrorType.NotFound, code, description);
 
-    public static Error Conflict(string code, string description) => new(ErrorType.Conflict, code, description);
-
-    public static Dictionary<string, string[]> ToProblemErrors(IReadOnlyList<Error> errors) =>
-        errors
-            .GroupBy(e => e.Field ?? string.Empty)
-            .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray());
+    public static Error Conflict(string code, string description) =>
+        new(ErrorType.Conflict, code, description);
 }
 
-internal readonly struct ErrorOr<T>
+internal static class ErrorExtensions
 {
-    private readonly T? _value;
-
-    private ErrorOr(T value)
+    extension(ErrorType type)
     {
-        _value = value;
-        Errors = null;
-        IsSuccess = true;
+        private int ToStatusCode() =>
+            type switch
+            {
+                ErrorType.Validation => StatusCodes.Status400BadRequest,
+                ErrorType.NotFound => StatusCodes.Status404NotFound,
+                ErrorType.Conflict => StatusCodes.Status409Conflict,
+                _ => StatusCodes.Status500InternalServerError,
+            };
     }
 
-    private ErrorOr(IReadOnlyList<Error> errors)
+    extension(IReadOnlyList<Error> errors)
     {
-        if (errors.Count == 0)
+        private ValidationProblem ToValidationProblem() =>
+            TypedResults.ValidationProblem(
+                errors
+                    .GroupBy(e => e.Field ?? string.Empty)
+                    .ToDictionary(g => g.Key, g => g.Select(e => e.Description).ToArray())
+            );
+
+        public Results<ValidationProblem, ProblemHttpResult> ToResult()
         {
-            throw new ArgumentException("An error result needs at least one error.", nameof(errors));
+            if (errors is not [var first, ..])
+            {
+                throw new InvalidOperationException(
+                    "Cannot build a result from an empty error list."
+                );
+            }
+
+            if (first.Type is ErrorType.Validation)
+            {
+                return errors.ToValidationProblem();
+            }
+
+            return TypedResults.Problem(
+                detail: first.Description,
+                title: first.Code,
+                statusCode: first.Type.ToStatusCode()
+            );
         }
-        _value = default;
-        Errors = errors;
-        IsSuccess = false;
     }
-
-    public bool IsSuccess { get; }
-
-    [AllowNull]
-    public IReadOnlyList<Error> Errors => field ?? [];
-
-    public static implicit operator ErrorOr<T>(T value) => new(value);
-
-    public static implicit operator ErrorOr<T>(Error error) => new([error]);
-
-    public static implicit operator ErrorOr<T>(List<Error> errors) => new(errors);
-
-    public TOut Match<TOut>(Func<T, TOut> ok, Func<IReadOnlyList<Error>, TOut> fail) =>
-        IsSuccess ? ok(_value!) : fail(Errors);
-
-    public ErrorOr<TOut> Map<TOut>(Func<T, TOut> f) => IsSuccess ? f(_value!) : new ErrorOr<TOut>(Errors);
-
-    public ErrorOr<TOut> Then<TOut>(Func<T, ErrorOr<TOut>> f) => IsSuccess ? f(_value!) : new ErrorOr<TOut>(Errors);
-
-    public Task<ErrorOr<TOut>> ThenAsync<TOut>(Func<T, Task<ErrorOr<TOut>>> f) =>
-        IsSuccess ? f(_value!) : Task.FromResult(new ErrorOr<TOut>(Errors));
-
-
 }

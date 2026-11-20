@@ -1,8 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Personal.Budget.App.Common;
+using Personal.Budget.Api.Common;
 
-namespace Personal.Budget.App.Persistence.Entities;
+namespace Personal.Budget.Api.Persistence.Entities;
 
 internal sealed class Tag : AppBaseEntity<Tag>
 {
@@ -30,37 +30,59 @@ internal sealed class Tag : AppBaseEntity<Tag>
         base.Configure(builder);
     }
 
-    public static ErrorOr<Tag> Create(string? name, string? color, DateTimeOffset createdAt) =>
-        Validation
+    public static Outcome<Tag> Create(string name, string color, DateTimeOffset createdAt)
+    {
+        var validation = Validation
             .Begin()
-            .Check(name, "name", ValidName)
-            .Check(color, "color", ValidColor)
-            .Done(() => new Tag(name!, color!, createdAt));
+            .Check(name, nameof(name), ValidName)
+            .Check(color, nameof(color), ValidColor)
+            .Done();
 
-    public ErrorOr<Tag> Rename(string? name) =>
-        Validation
+        return validation switch
+        {
+            IReadOnlyList<Error> errors => errors,
+            _ => new Tag(name.Trim(), color.ToUpperInvariant(), createdAt),
+        };
+    }
+
+    public Outcome<Tag> Edit(string name, string color)
+    {
+        var validationResult = Validation
             .Begin()
-            .Check(name, "name", ValidName)
-            .Done(() =>
-            {
-                Name = name!;
-                return this;
-            });
+            .Check(name, nameof(name), ValidName)
+            .Check(color, nameof(color), ValidColor)
+            .Done();
 
-    private static Rule<string?> ValidName(Rule<string?> r) =>
+        if (validationResult is IReadOnlyList<Error> errors)
+        {
+            return errors;
+        }
+
+        Name = name.Trim();
+        Color = color.ToUpperInvariant();
+        return this;
+    }
+
+    private static Rule<string> ValidName(Rule<string> r) =>
         r.NotEmpty(Errors.NameRequired).MaxLength(MaxNameLength, Errors.NameTooLong);
 
-    private static Rule<string?> ValidColor(Rule<string?> r) =>
+    private static Rule<string> ValidColor(Rule<string> r) =>
         r.NotEmpty(Errors.ColorRequired).Matches(Regexes.HexColorRegex, Errors.ColorInvalid);
 
     private static class Errors
     {
-        public static readonly Error NameRequired = Error.Validation("tag.name.required", "Tag name is required.");
+        public static readonly Error NameRequired = Error.Validation(
+            "tag.name.required",
+            "Tag name is required."
+        );
         public static readonly Error NameTooLong = Error.Validation(
             "tag.name.too_long",
             $"Tag name must not exceed {MaxNameLength} characters."
         );
-        public static readonly Error ColorRequired = Error.Validation("tag.color.required", "Tag color is required.");
+        public static readonly Error ColorRequired = Error.Validation(
+            "tag.color.required",
+            "Tag color is required."
+        );
         public static readonly Error ColorInvalid = Error.Validation(
             "tag.color.invalid",
             "Tag color must be a valid hexadecimal color (e.g. #FF5733)."

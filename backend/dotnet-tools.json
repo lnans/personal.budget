@@ -3,7 +3,7 @@
   "isRoot": true,
   "tools": {
     "csharpier": {
-      "version": "1.4.0",
+      "version": "1.4.2",
       "commands": [
         "csharpier"
       ],
@@ -13,6 +13,13 @@
       "version": "11.0.0",
       "commands": [
         "dotnet-ef"
+      ],
+      "rollForward": false
+    },
+    "dotnet-outdated-tool": {
+      "version": "4.9.0",
+      "commands": [
+        "dotnet-outdated"
       ],
       "rollForward": false
     }

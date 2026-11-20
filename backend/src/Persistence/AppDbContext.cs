@@ -1,23 +1,15 @@
 using System.Reflection;
 using Microsoft.EntityFrameworkCore;
-using Personal.Budget.App.Persistence.Entities;
+using Personal.Budget.Api.Persistence.Entities;
 
-namespace Personal.Budget.App.Persistence;
+namespace Personal.Budget.Api.Persistence;
 
 internal class AppDbContext : DbContext
 {
-    private readonly ILoggerFactory _loggerFactory;
-
     public DbSet<Tag> Tags => Set<Tag>();
 
-    public AppDbContext(DbContextOptions<AppDbContext> options, ILoggerFactory loggerFactory)
-        : base(options)
-    {
-        _loggerFactory = loggerFactory;
-    }
-
-    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder) =>
-        optionsBuilder.UseLoggerFactory(_loggerFactory);
+    public AppDbContext(DbContextOptions<AppDbContext> options)
+        : base(options) { }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

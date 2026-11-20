@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Personal.Budget.App.Persistence;
+namespace Personal.Budget.Api.Persistence;
 
 internal abstract class AppBaseEntity<TSelf> : IEntityTypeConfiguration<TSelf>
     where TSelf : AppBaseEntity<TSelf>

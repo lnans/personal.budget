@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace Personal.Budget.App.Persistence;
+namespace Personal.Budget.Api.Persistence;
 
 internal class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 {
@@ -11,6 +11,6 @@ internal class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbContext>
 
         optionsBuilder.UseSqlServer();
 
-        return new AppDbContext(optionsBuilder.Options, LoggerFactory.Create(_ => { }));
+        return new AppDbContext(optionsBuilder.Options);
     }
 }

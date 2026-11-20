@@ -1,43 +1,44 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Personal.Budget.App.Common;
-using Personal.Budget.App.Persistence;
-using Personal.Budget.App.Persistence.Entities;
+using Personal.Budget.Api.Common;
+using Personal.Budget.Api.Configurations;
+using Personal.Budget.Api.Generators;
+using Personal.Budget.Api.Persistence;
+using Personal.Budget.Api.Persistence.Entities;
 
-namespace Personal.Budget.App.Features.Tags;
+namespace Personal.Budget.Api.Features.Tags;
 
-public sealed class CreateTag
+public sealed class CreateTag : IEndpoint
 {
-    public sealed record TagRequest(string? Name, string? Color);
+    public sealed record CreateTagRequest(string Name, string Color);
 
-    public sealed record TagResponse(
+    public sealed record CreateTagResponse(
         Guid Id,
         string Name,
         string Color,
         DateTimeOffset CreatedAt,
         DateTimeOffset UpdatedAt
-    );
+    ) : TypeScriptGenerated;
 
-    public void MapEndpoint(IEndpointRouteBuilder endpoints) =>
-        endpoints.MapPost("/tags", Create).WithName(nameof(CreateTag)).WithTags("Tags");
+    public void MapEndpoint(IEndpointRouteBuilder endpoints) => endpoints.MapPost("/tags", Create);
 
-    private static async Task<Results<Created<TagResponse>, ValidationProblem>> Create(
-        TagRequest req,
-        AppDbContext db,
-        TimeProvider time,
-        CancellationToken ct
-    )
+    private static async Task<
+        Results<Ok<CreateTagResponse>, Results<ValidationProblem, ProblemHttpResult>>
+    > Create(CreateTagRequest req, AppDbContext db, TimeProvider time, CancellationToken ct)
     {
-        var result = await Tag.Create(req.Name, req.Color, time.GetUtcNow())
-            .ThenAsync<Tag>(async tag =>
+        var now = time.GetUtcNow();
+        var tagResult = Tag.Create(req.Name, req.Color, now);
+
+        return await tagResult.MatchAsync(
+            async tag =>
             {
                 db.Tags.Add(tag);
                 await db.SaveChangesAsync(ct);
-                return tag;
-            });
 
-        return result.Match<Results<Created<TagResponse>, ValidationProblem>>(
-            tag => TypedResults.Created($"/tags/{tag.Id}", new TagResponse(tag.Id, tag.Name, tag.Color, tag.CreatedAt, tag.UpdatedAt)),
-            errors => TypedResults.ValidationProblem(Error.ToProblemErrors(errors))
+                return TypedResults.Ok(
+                    new CreateTagResponse(tag.Id, tag.Name, tag.Color, tag.CreatedAt, tag.UpdatedAt)
+                );
+            },
+            errors => errors.ToResult()
         );
     }
 }
