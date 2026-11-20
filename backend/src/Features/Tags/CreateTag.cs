@@ -25,19 +25,10 @@ public sealed class CreateTag
         AppDbContext db,
         TimeProvider time,
         CancellationToken ct
-    )
-    {
-        var result = await Tag.Create(req.Name, req.Color, time.GetUtcNow())
-            .ThenAsync<Tag>(async tag =>
-            {
-                db.Tags.Add(tag);
-                await db.SaveChangesAsync(ct);
-                return tag;
-            });
-
-        return result.Match<Results<Created<TagResponse>, ValidationProblem>>(
-            tag => TypedResults.Created($"/tags/{tag.Id}", new TagResponse(tag.Id, tag.Name, tag.Color, tag.CreatedAt, tag.UpdatedAt)),
-            errors => TypedResults.ValidationProblem(Error.ToProblemErrors(errors))
-        );
-    }
+    ) =>
+        await Tag.Create(req.Name, req.Color, time.GetUtcNow())
+            .ThenApply(tag => db.Tags.Add(tag))
+            .ThenApplyAsync(_ => db.SaveChangesAsync(ct))
+            .Map(tag => new TagResponse(tag.Id, tag.Name, tag.Color, tag.CreatedAt, tag.UpdatedAt))
+            .Match(tag => tag.ToCreated($"/tags/{tag.Id}"), errors => errors.ToValidationProblem());
 }

@@ -30,14 +30,14 @@ internal sealed class Tag : AppBaseEntity<Tag>
         base.Configure(builder);
     }
 
-    public static ErrorOr<Tag> Create(string? name, string? color, DateTimeOffset createdAt) =>
+    public static Outcome<Tag> Create(string? name, string? color, DateTimeOffset createdAt) =>
         Validation
             .Begin()
             .Check(name, "name", ValidName)
             .Check(color, "color", ValidColor)
             .Done(() => new Tag(name!, color!, createdAt));
 
-    public ErrorOr<Tag> Rename(string? name) =>
+    public Outcome<Tag> Rename(string? name) =>
         Validation
             .Begin()
             .Check(name, "name", ValidName)
@@ -55,12 +55,18 @@ internal sealed class Tag : AppBaseEntity<Tag>
 
     private static class Errors
     {
-        public static readonly Error NameRequired = Error.Validation("tag.name.required", "Tag name is required.");
+        public static readonly Error NameRequired = Error.Validation(
+            "tag.name.required",
+            "Tag name is required."
+        );
         public static readonly Error NameTooLong = Error.Validation(
             "tag.name.too_long",
             $"Tag name must not exceed {MaxNameLength} characters."
         );
-        public static readonly Error ColorRequired = Error.Validation("tag.color.required", "Tag color is required.");
+        public static readonly Error ColorRequired = Error.Validation(
+            "tag.color.required",
+            "Tag color is required."
+        );
         public static readonly Error ColorInvalid = Error.Validation(
             "tag.color.invalid",
             "Tag color must be a valid hexadecimal color (e.g. #FF5733)."
