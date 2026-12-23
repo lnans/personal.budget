@@ -20,8 +20,24 @@ internal static class ApiEndpointExtensions
         foreach (var type in endpointTypes)
         {
             var endpoint = (ApiEndpoint)Activator.CreateInstance(type)!;
-            var builder = app.MapMethods(endpoint.Path, [endpoint.Method.Method], endpoint.Handler);
+            var builder = app.MapMethods(endpoint.Path, [endpoint.Method.Method], endpoint.Handler)
+                .WithName(type.Name)
+                .WithTags(FeatureOf(type));
             endpoint.Configure(builder);
         }
+    }
+
+    private static string FeatureOf(Type endpointType)
+    {
+        const string featuresNamespace = "Api.Features.";
+        var ns = endpointType.Namespace ?? string.Empty;
+        if (!ns.StartsWith(featuresNamespace, StringComparison.Ordinal))
+        {
+            throw new InvalidOperationException(
+                $"Endpoint '{endpointType.Name}' must live in a namespace under '{featuresNamespace}<Feature>'."
+            );
+        }
+
+        return ns[featuresNamespace.Length..].Split('.')[0];
     }
 }
