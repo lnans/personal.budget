@@ -1,8 +1,8 @@
 ## Monorepo structure
 
-- Yarn 4 workspaces + Turborepo. Root scripts (`yarn build`, `yarn format`, `yarn update`) run the matching script of every workspace through `turbo`.
+- Yarn 4 workspaces + Turborepo. Root scripts (`yarn build`, `yarn test`, `yarn format`, `yarn update`) run the matching script of every workspace through `turbo`.
 - `apps/backend`: .NET API (`Personal.Budget.slnx`, project in `src/Api`, root namespace `Api`).
-- `packages/types`: generated `openapi.json`, written by the backend build. Never edit it by hand.
+- `packages/types`: generated `openapi.json` and `src/index.ts`, the API contract shared with the frontend. See [API contract](#api-contract-openapi-and-types).
 
 ## Dependencies
 
@@ -13,6 +13,25 @@ The main rule to follow on this repository is:
 - Avoid adding new dependencies for small utilities or helpers; prefer writing them in-house.
 - Foreach new dependency, ask yourself if it is really necessary and if it could be implemented in-house instead.
 - Foreach new dependency, document why it is necessary under `docs/DEPENDENCIES.md`.
+
+## API contract (OpenAPI and types)
+
+The contract flows in one direction, and each step is generated from the previous one:
+
+1. Entity rules (`ValidXxx`) are the single source of truth for validation.
+2. `ValidationRulesSchemaTransformer` writes them into `packages/types/openapi.json` at `dotnet build`: `minLength`, `maxLength`, `pattern`, and `x-error-codes` (`{ minLength, maxLength, pattern, custom: [...] }`, the backend error code of each keyword).
+3. `packages/types/scripts/generate.ts` turns `openapi.json` into `packages/types/src/index.ts`. For each schema it writes a `<Name>Schema` Zod constant and a `<Name>` type (`z.infer`). Each check fails with its backend error code as message (`.max(15, { error: "tag.name.too_long" })`). It also writes the `ErrorCode` union of every code.
+
+Rules:
+
+- Never edit `openapi.json` or `src/index.ts` by hand, and never duplicate a backend rule in the frontend: change the entity, then run `yarn build`.
+- The generator uses no OpenAPI library on purpose (see `docs/DEPENDENCIES.md`). It throws on any keyword or shape it does not support. When the API needs one, extend `generate.ts` and cover it in `generate.test.ts`. Never work around the error.
+- To expose a new kind of constraint (e.g. a number range), change every step in the same change:
+  1. Add the `RuleKind` and the rule in `Common/Validation.cs`, passing its kind and value to `Must`.
+  2. Handle it in `ValidationRulesSchemaTransformer` (the schema keyword and its `x-error-codes` entry).
+  3. Map the keyword and its error code to the Zod check in `generate.ts` (add the keyword to `SUPPORTED_KEYWORDS` if missing), and add the key to its `ErrorCodes` type.
+  4. Add tests in `generate.test.ts`, run `yarn build` and `yarn test`, and check the diffs of `openapi.json` and `src/index.ts`.
+- A rule without a `RuleKind` (`Custom`) only runs on the backend. Its code is still listed under `x-error-codes.custom` and in `ErrorCode`.
 
 ## Backend Entities
 
@@ -39,7 +58,7 @@ In apps/backend/src/Api/Common/Validation.cs
 - Add new rules in this class when missing.
 - A rule is an extension method on `Rule<T>` in a `<Type>Rules` static class (e.g. `StringRules`), built on `Must`, taking an `Error` and returning `Rule<T>`.
 - Name rules after what they check: `NotEmpty`, `MaxLength`, `Matches`, etc.
-- Pass the matching `RuleKind` and its value to `Must` (e.g. `RuleKind.MaxLength, max`) so the rule appears in the OpenAPI document. Add a `RuleKind` and handle it in `Configurations/OpenApi/ValidationRulesSchemaTransformer.cs` when a new kind of constraint is needed. A rule without a kind still exposes its error code.
+- Pass the matching `RuleKind` and its value to `Must` (e.g. `RuleKind.MaxLength, max`) so the rule reaches the OpenAPI document and the generated Zod schemas. For a new kind of constraint, follow [API contract](#api-contract-openapi-and-types).
 
 In apps/backend/src/Api/Common/Regexes.cs
 
@@ -95,6 +114,7 @@ if (tagResult.IsFailure(out var tagErrors, out var tag))
 From the repository root (all workspaces):
 
 - Build: `yarn build`
+- Test: `yarn test`
 - Format: `yarn format`
 - Update dependencies: `yarn update`
 
@@ -102,7 +122,7 @@ From `apps/backend/` (backend only):
 
 - Build: `dotnet build` (also regenerates `packages/types/openapi.json`)
 - Format: `yarn format` (runs `dotnet format` and `csharpier`)
-- Before finishing a change, run `yarn build` and `yarn format`.
+- Before finishing a change, run `yarn build`, `yarn test` and `yarn format` from the root.
 
 ## Git workflow
 
@@ -141,7 +161,7 @@ Follow [Conventional Commits](https://www.conventionalcommits.org): `<type>(<sco
 - Description: imperative mood, lowercase, no trailing period, at most 72 characters for the whole first line (e.g. `feat(tags): add color validation`).
 - Add a body after a blank line when the change needs explaining (the why, not the what).
 - Mark breaking changes with `!` after the scope (`feat(api)!: ...`) and a `BREAKING CHANGE:` footer.
-- One logical change per commit. Never commit `wip` messages, secrets or build artifacts (`bin/`, `obj/`). Do commit `packages/types/openapi.json` when the API changes.
+- One logical change per commit. Never commit `wip` messages, secrets or build artifacts (`bin/`, `obj/`). Do commit `packages/types/openapi.json` and `packages/types/src/index.ts` when the API changes.
 
 ## NEVER DO
 

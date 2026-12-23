@@ -1,4 +1,19 @@
 {
   "name": "types",
-  "scripts": {}
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "build": "node scripts/generate.ts",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "backend": "workspace:*"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  }
 }

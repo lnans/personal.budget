@@ -4,13 +4,15 @@
   "license": "MIT",
   "private": true,
   "workspaces": [
-    "apps/*"
+    "apps/*",
+    "packages/*"
   ],
   "packageManager": "yarn@4.19.0",
   "scripts": {
     "build": "turbo run build",
     "format": "turbo run format",
-    "update": "turbo run update"
+    "update": "turbo run update",
+    "test": "turbo run test"
   },
   "devDependencies": {
     "turbo": "^2.11.17"
