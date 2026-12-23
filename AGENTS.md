@@ -7,13 +7,8 @@
 
 ## Dependencies
 
-The main rule to follow on this repository is:
-
-- Less external dependencies whenever possible.
-- External dependencies allowed from big and well-known libraries (e.g., Microsoft, React, ect...).
-- Avoid adding new dependencies for small utilities or helpers; prefer writing them in-house.
-- Foreach new dependency, ask yourself if it is really necessary and if it could be implemented in-house instead.
-- Foreach new dependency, document why it is necessary under `docs/DEPENDENCIES.md`.
+- Keep external dependencies to a minimum, and only from big, well-known libraries (Microsoft, React, etc.). Write small utilities and helpers in-house.
+- Document why each new dependency is necessary in `docs/DEPENDENCIES.md`.
 
 ## API contract (OpenAPI and types)
 
@@ -118,18 +113,18 @@ From the repository root (all workspaces):
 - Test: `yarn test`
 - Format: `yarn format`
 - Update dependencies: `yarn update`
+- Before finishing a change, run `yarn build`, `yarn test` and `yarn format`.
 
 From `apps/backend/` (backend only):
 
 - Build: `dotnet build` (also regenerates `packages/types/openapi.json`)
 - Format: `yarn format` (runs `dotnet format` and `csharpier`)
-- Before finishing a change, run `yarn build`, `yarn test` and `yarn format` from the root.
 
 ## Git workflow
 
 ### Branches
 
-- `main` is the only long-lived branch. It must always be releasable. Never commit to it directly.
+- `main` is the only long-lived branch. It must always be releasable.
 - Every change goes through a short-lived work branch created from `main` and merged back into `main` through a pull request.
 - Name work branches `<type>/<short-kebab-case-description>` (e.g. `feature/tags-crud`):
 
@@ -145,13 +140,8 @@ From `apps/backend/` (backend only):
 
 ### Releases
 
-- Versions are tagged on `main` as `YY.MM.VV` (calendar versioning, not Semantic Versioning). There are no release branches.
-  - `YY`: two-digit year of the release (e.g. `26` for 2026).
-  - `MM`: two-digit month of the release (`01` to `12`).
-  - `VV`: two-digit release number within that month, starting at `01` and reset every month.
-  - Examples: `26.12.01` is the first release of December 2026, `26.12.02` the second, `27.01.01` the first of January 2027.
-- To pick the next version, list the existing tags of the current month (`git tag -l 'YY.MM.*'`) and increment the highest `VV`, or use `01` if there is none.
-- Only tag a commit that is already on `main`.
+- Tag versions on `main` only, as `YY.MM.VV` (calendar versioning, no release branches): `VV` is the release number within the month, reset to `01` each month (`26.12.01` is the first release of December 2026).
+- For the next version, increment the highest `VV` of `git tag -l 'YY.MM.*'`, or use `01` if there is none.
 
 ### Commits
 
