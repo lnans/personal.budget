@@ -37,12 +37,13 @@ Pinned in `apps/backend/Directory.Packages.props` (central package management).
 
 Used only by `apps/backend/tests/Api.Tests`, pinned in the same `Directory.Packages.props`.
 
-| Package                            | Why                                                                                                                 |
-| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `xunit.v3.mtp-v2`                  | Test framework, running on Microsoft Testing Platform (`global.json`). Assertions use the built-in `Assert` only.   |
-| `xunit.runner.visualstudio`        | Lets IDEs (Visual Studio, Rider, VS Code) discover and run the tests. Build-only.                                   |
-| `Microsoft.AspNetCore.Mvc.Testing` | `WebApplicationFactory`: hosts the real API in memory, so tests send real HTTP requests through the whole pipeline. |
-| `Testcontainers.MsSql`             | Starts a throwaway SQL Server in Docker, so tests run against the same engine and migrations as production.         |
+| Package                                     | Why                                                                                                                                                              |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `xunit.v3.mtp-v2`                           | Test framework, running on Microsoft Testing Platform (`global.json`). Assertions use the built-in `Assert` only.                                                |
+| `xunit.runner.visualstudio`                 | Lets IDEs (Visual Studio, Rider, VS Code) discover and run the tests. Build-only.                                                                                |
+| `Microsoft.AspNetCore.Mvc.Testing`          | `WebApplicationFactory`: hosts the real API in memory, so tests send real HTTP requests through the whole pipeline.                                              |
+| `Microsoft.Testing.Extensions.CodeCoverage` | Code coverage of `Api.dll`, written by `yarn test` to `apps/backend/coverage/coverage.cobertura.xml` (settings and exclusions in `tests/settings.coverage.xml`). |
+| `Testcontainers.MsSql`                      | Starts a throwaway SQL Server in Docker, so tests run against the same engine and migrations as production.                                                      |
 
 The database is reset between tests by an in-house helper (`ApiTestFixture.ResetAsync`) instead of Respawn, to avoid a dependency for a few lines of SQL.
 

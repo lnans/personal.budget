@@ -109,6 +109,7 @@ In apps/backend/tests/Api.Tests (one project, testing the API end to end through
 - Assert error codes as string literals (`"tag.name.required"`), as the frontend sees them: never reference the entity's `Errors`.
 - Seed and check the database with `Db` (a context separate from the API's). The database is emptied after every test.
 - Time is frozen by `Time` (`TestTimeProvider`): assert dates with exact equality against `Time.UtcNow`, and set it to test date-dependent behaviour.
+- `yarn test` runs the project with `dotnet run` (detailed output, test names as sentences from `xunit.runner.json`) and writes the Cobertura report to `apps/backend/coverage/coverage.cobertura.xml`. Exclusions live in `tests/settings.coverage.xml`: only exclude code the API never runs (generated code, design-time and build-time code), never code that merely lacks tests.
 - Every new endpoint comes with its tests: the success response, what is saved, and each error code it can return.
 
 ## Comments
@@ -136,7 +137,7 @@ From the repository root (all workspaces):
 From `apps/backend/` (backend only):
 
 - Build: `dotnet build` (also regenerates `packages/api/openapi.json`)
-- Test: `yarn test`
+- Test: `yarn test` (tests with coverage)
 - Format: `yarn format` (runs `dotnet format` and `csharpier`)
 
 ## Git workflow

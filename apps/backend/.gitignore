@@ -155,6 +155,9 @@ coverage*.json
 coverage*.xml
 coverage*.info
 
+# Code coverage report written by `yarn test`
+coverage/
+
 # Visual Studio code coverage results
 *.coverage
 *.coveragexml

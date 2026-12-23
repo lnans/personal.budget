@@ -3,6 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "test": {
+      "outputs": ["coverage/**"],
       "passThroughEnv": ["DOCKER_HOST", "TESTCONTAINERS_*"]
     }
   }
