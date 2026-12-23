@@ -15,10 +15,10 @@ Versions are not repeated here: they are pinned in the files listed in each sect
 
 Pinned in `package.json`.
 
-| Dependency | Kind | Why                                                                                               |
-| ---------- | ---- | ------------------------------------------------------------------------------------------------- |
-| `yarn`     | Tool | Package manager and workspaces (`packageManager` field, binary in `.yarn/releases`).              |
-| `turbo`    | Dev  | Runs `build`, `format` and `update` across every workspace, in dependency order and with caching. |
+| Dependency | Kind | Why                                                                                                                                            |
+| ---------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| `yarn`     | Tool | Package manager and workspaces (`packageManager` field, binary in `.yarn/releases`).                                                           |
+| `turbo`    | Dev  | Runs `build`, `test`, `typecheck`, `format` and `update` across every workspace, in dependency order, caching `build`, `test` and `typecheck`. |
 
 ## Backend (`apps/backend`)
 
