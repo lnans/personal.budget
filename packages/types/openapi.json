@@ -58,19 +58,19 @@
             "maxLength": 15,
             "minLength": 1,
             "type": "string",
-            "x-error-codes": [
-              "tag.name.required",
-              "tag.name.too_long"
-            ]
+            "x-error-codes": {
+              "minLength": "tag.name.required",
+              "maxLength": "tag.name.too_long"
+            }
           },
           "color": {
             "minLength": 1,
             "pattern": "^#[0-9A-Fa-f]{6}$",
             "type": "string",
-            "x-error-codes": [
-              "tag.color.required",
-              "tag.color.invalid"
-            ]
+            "x-error-codes": {
+              "minLength": "tag.color.required",
+              "pattern": "tag.color.invalid"
+            }
           }
         }
       },

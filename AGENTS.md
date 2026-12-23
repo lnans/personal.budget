@@ -64,7 +64,7 @@ When creating a new feature/endpoint:
 - Use typed route constraints that match the handler type (`{id:guid}`, `{id:int}`).
 - Declare every possible response in the return type with `Results<...>`, and return `TypedResults.*`, never `Results.*`.
 - Declare request and response types as top-level `public sealed record`s in the endpoint's file and namespace, above the endpoint class (not nested in it), named `<Action>Request` / `<Action>Response`.
-- Link every validated request property to its entity rule with `[property: ValidatedBy<TEntity>(nameof(TEntity.ValidXxx))]`. The OpenAPI document then shows its constraints (`minLength`, `maxLength`, `pattern`) and error codes (`x-error-codes`). An unresolvable rule fails the build. Constraints describe the value after the entity's normalization (e.g. `Trim()`).
+- Link every validated request property to its entity rule with `[property: ValidatedBy<TEntity>(nameof(TEntity.ValidXxx))]`. The OpenAPI document then shows its constraints (`minLength`, `maxLength`, `pattern`) and the error code of each one (`x-error-codes`: `{ minLength, maxLength, pattern, custom: [...] }`). An unresolvable rule fails the build. Constraints describe the value after the entity's normalization (e.g. `Trim()`).
 - Never return EF entities; map them to the response record.
 - Create entities through their factory method (`Tag.Create(...)`) and return failures with `errors.ToResult()`.
 - Create endpoints return `TypedResults.Created($"/<resource>/{id}", response)` (`201`), declared as `Created<XxxResponse>` in `Results<...>`.

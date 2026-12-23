@@ -80,28 +80,37 @@ internal sealed class ValidationRulesSchemaTransformer : IOpenApiSchemaTransform
 
     private static void Apply(OpenApiSchema schema, IReadOnlyList<RuleDescriptor> descriptors)
     {
+        var codes = new JsonObject();
+        var customCodes = new JsonArray();
+
         foreach (var descriptor in descriptors)
         {
             switch (descriptor.Kind)
             {
-                case RuleKind.MinLength:
-                    schema.MinLength = Math.Max(schema.MinLength ?? 0, (int)descriptor.Value!);
+                case RuleKind.MinLength when (int)descriptor.Value! > (schema.MinLength ?? 0):
+                    schema.MinLength = (int)descriptor.Value!;
+                    codes["minLength"] = descriptor.Code;
                     break;
-                case RuleKind.MaxLength:
-                    schema.MaxLength = Math.Min(
-                        schema.MaxLength ?? int.MaxValue,
-                        (int)descriptor.Value!
-                    );
+                case RuleKind.MaxLength
+                    when (int)descriptor.Value! < (schema.MaxLength ?? int.MaxValue):
+                    schema.MaxLength = (int)descriptor.Value!;
+                    codes["maxLength"] = descriptor.Code;
                     break;
                 case RuleKind.Pattern:
                     schema.Pattern = (string)descriptor.Value!;
+                    codes["pattern"] = descriptor.Code;
                     break;
                 case RuleKind.Custom:
+                    customCodes.Add(descriptor.Code);
                     break;
             }
         }
 
-        var codes = new JsonArray([.. descriptors.Select(d => JsonValue.Create(d.Code))]);
+        if (customCodes.Count > 0)
+        {
+            codes["custom"] = customCodes;
+        }
+
         schema.Extensions ??= new Dictionary<string, IOpenApiExtension>();
         schema.Extensions[ErrorCodesExtension] = new JsonNodeExtension(codes);
     }
