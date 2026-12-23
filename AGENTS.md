@@ -1,6 +1,7 @@
 ## Monorepo structure
 
 - Yarn 4 workspaces + Turborepo. Root scripts (`yarn build`, `yarn test`, `yarn format`, `yarn update`) run the matching script of every workspace through `turbo`.
+- Turbo caches `build` and `test` (not `format` or `update`). A task that generates files inside its workspace declares them as `outputs` in that workspace's `turbo.json`. Files written outside the workspace (like `openapi.json`) are committed instead of cached.
 - `apps/backend`: .NET API (`Personal.Budget.slnx`, project in `src/Api`, root namespace `Api`).
 - `packages/types`: generated `openapi.json` and `src/index.ts`, the API contract shared with the frontend. See [API contract](#api-contract-openapi-and-types).
 
