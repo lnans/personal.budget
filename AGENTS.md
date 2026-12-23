@@ -98,6 +98,19 @@ if (tagResult.IsFailure(out var tagErrors, out var tag))
 }
 ```
 
+## Backend tests
+
+In apps/backend/tests/Api.Tests (one project, testing the API end to end through HTTP against a real SQL Server started by Testcontainers: Docker must be running).
+
+- One test class per endpoint: `<Feature>/<Action>Tests.cs` (e.g. `Tags/CreateTagTests.cs`), `public sealed`, inheriting `ApiTestBase` (which puts it in the shared collection: one container, tests run one at a time).
+- Name tests `<Action>_<Condition>_<Expectation>` (e.g. `Create_WithTooLongName_ReturnsNameTooLong`).
+- Send requests with `Client` and the endpoint's request record, and pass `Ct` to every async call.
+- Use xunit's built-in `Assert` and the helpers of `HttpResponseAssertions` (`ShouldHaveStatusAsync`, `ShouldHaveBodyAsync<T>`, `ShouldBeValidationProblemAsync`). No assertion library.
+- Assert error codes as string literals (`"tag.name.required"`), as the frontend sees them: never reference the entity's `Errors`.
+- Seed and check the database with `Db` (a context separate from the API's). The database is emptied after every test.
+- Time is frozen by `Time` (`TestTimeProvider`): assert dates with exact equality against `Time.UtcNow`, and set it to test date-dependent behaviour.
+- Every new endpoint comes with its tests: the success response, what is saved, and each error code it can return.
+
 ## Comments
 
 - Write self-explanatory code: clear names and small methods instead of comments.
@@ -114,7 +127,7 @@ if (tagResult.IsFailure(out var tagErrors, out var tag))
 From the repository root (all workspaces):
 
 - Build: `yarn build`
-- Test: `yarn test`
+- Test: `yarn test` (needs Docker for the backend tests)
 - Type-check: `yarn typecheck`
 - Format: `yarn format`
 - Update dependencies: `yarn update`
@@ -123,6 +136,7 @@ From the repository root (all workspaces):
 From `apps/backend/` (backend only):
 
 - Build: `dotnet build` (also regenerates `packages/api/openapi.json`)
+- Test: `yarn test`
 - Format: `yarn format` (runs `dotnet format` and `csharpier`)
 
 ## Git workflow

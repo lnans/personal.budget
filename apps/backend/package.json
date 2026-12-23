@@ -2,6 +2,7 @@
   "name": "backend",
   "scripts": {
     "build": "dotnet build",
+    "test": "DOTNET_CLI_UI_LANGUAGE=en dotnet run --project tests/Api.Tests/Api.Tests.csproj -- --output detailed --progress off",
     "format": "dotnet tool restore && dotnet format . --exclude ./src/Personal.Budget.Api/Persistence/Migrations -v d && dotnet csharpier format .",
     "update": "dotnet tool restore && dotnet tool update --all && dotnet outdated -u"
   }

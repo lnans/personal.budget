@@ -1,0 +1,70 @@
+using Api.Persistence;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Storage;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using Testcontainers.MsSql;
+
+namespace Api.Tests;
+
+public sealed class ApiTestFixture : IAsyncLifetime
+{
+    private const string SqlServerImage = "mcr.microsoft.com/mssql/server:2022-CU27-ubuntu-22.04";
+
+    private readonly MsSqlContainer _database = new MsSqlBuilder(SqlServerImage)
+        .WithLogger(NullLogger.Instance)
+        .Build();
+    private ApiFactory _factory = null!;
+
+    internal TestTimeProvider Time { get; } = new();
+    internal IServiceProvider Services => _factory.Services;
+    public HttpClient Client { get; private set; } = null!;
+
+    public async ValueTask InitializeAsync()
+    {
+        await _database.StartAsync();
+
+        _factory = new ApiFactory(_database.GetConnectionString(), Time);
+
+        // Creating the client starts the app, which applies the migrations.
+        Client = _factory.CreateClient();
+    }
+
+    public async Task ResetAsync()
+    {
+        Time.UtcNow = TestTimeProvider.StartTime;
+
+        using var scope = Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        await db.Database.ExecuteSqlRawAsync(BuildDeleteAllRowsSql(db));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Client.Dispose();
+        await _factory.DisposeAsync();
+        await _database.DisposeAsync();
+    }
+
+    // Constraints are disabled during the delete so that foreign keys never dictate the order.
+    private static string BuildDeleteAllRowsSql(AppDbContext db)
+    {
+        var sql = db.GetService<ISqlGenerationHelper>();
+        var tables = db
+            .Model.GetEntityTypes()
+            .Where(e => e.GetTableName() is not null)
+            .Select(e => sql.DelimitIdentifier(e.GetTableName()!, e.GetSchema()))
+            .Distinct()
+            .ToList();
+
+        return string.Join(
+            Environment.NewLine,
+            [
+                .. tables.Select(t => $"ALTER TABLE {t} NOCHECK CONSTRAINT ALL;"),
+                .. tables.Select(t => $"DELETE FROM {t};"),
+                .. tables.Select(t => $"ALTER TABLE {t} WITH CHECK CHECK CONSTRAINT ALL;"),
+            ]
+        );
+    }
+}
