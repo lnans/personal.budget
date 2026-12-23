@@ -1,33 +1,37 @@
 ## Monorepo structure
 
-- Yarn 4 workspaces + Turborepo. Root scripts (`yarn build`, `yarn test`, `yarn format`, `yarn update`) run the matching script of every workspace through `turbo`.
-- Turbo caches `build` and `test` (not `format` or `update`). A task that generates files inside its workspace declares them as `outputs` in that workspace's `turbo.json`. Files written outside the workspace (like `openapi.json`) are committed instead of cached.
+- Yarn 4 workspaces + Turborepo. Root scripts (`yarn build`, `yarn test`, `yarn typecheck`, `yarn format`, `yarn update`) run the matching script of every workspace through `turbo`.
+- Turbo caches `build`, `test` and `typecheck` (not `format` or `update`). A task that generates files inside its workspace declares them as `outputs` in that workspace's `turbo.json`. Files written outside the workspace (like `openapi.json`) are committed instead of cached.
 - `apps/backend`: .NET API (`Personal.Budget.slnx`, project in `src/Api`, root namespace `Api`).
-- `packages/types`: generated `openapi.json` and `src/index.ts`, the API contract shared with the frontend. See [API contract](#api-contract-openapi-and-types).
+- `packages/api`: the API contract and client shared with the frontend. `api` exports the Zod schemas, types and `request()`; `api/react-query` exports the React Query options. See [API contract](#api-contract-openapi-and-types).
 
 ## Dependencies
 
 - Keep external dependencies to a minimum, and only from big, well-known libraries (Microsoft, React, etc.). Write small utilities and helpers in-house.
 - Document why each new dependency is necessary in `docs/DEPENDENCIES.md`.
 
-## API contract (OpenAPI and types)
+## API contract (OpenAPI, types and React Query)
 
 The contract flows in one direction, and each step is generated from the previous one:
 
 1. Entity rules (`ValidXxx`) are the single source of truth for validation.
-2. `ValidationRulesSchemaTransformer` writes them into `packages/types/openapi.json` at `dotnet build`: `minLength`, `maxLength`, `pattern`, and `x-error-codes` (`{ minLength, maxLength, pattern, custom: [...] }`, the backend error code of each keyword).
-3. `packages/types/scripts/generate.ts` turns `openapi.json` into `packages/types/src/index.ts`. For each schema it writes a `<Name>Schema` Zod constant and a `<Name>` type (`z.infer`). Each check fails with its backend error code as message (`.max(15, { error: "tag.name.too_long" })`). It also writes the `ErrorCode` union of every code.
+2. `ValidationRulesSchemaTransformer` writes them into `packages/api/openapi.json` at `dotnet build`: `minLength`, `maxLength`, `pattern`, and `x-error-codes` (`{ minLength, maxLength, pattern, custom: [...] }`, the backend error code of each keyword).
+3. `packages/api/scripts/generate.ts` turns `openapi.json` into `packages/api/src/generated/`:
+   - `schemas.ts` (`scripts/schemas.ts`): for each schema a `<Name>Schema` Zod constant and a `<Name>` type (`z.infer`). Each check fails with its backend error code as message (`.max(15, { error: "tag.name.too_long" })`). Also the `ErrorCode` union of every code.
+   - `queries.ts` (`scripts/queries.ts`): per resource (the endpoint's tag) a `<resource>Keys` factory, then per endpoint a `<operationId>Query(variables)` (`queryOptions`, for `GET`) or `<operationId>Mutation()` (`mutationOptions`, with `meta: { invalidates: [<resource>Keys.all] }`). Variables are the path and query parameters plus `body`.
 
 Rules:
 
-- Never edit `openapi.json` or `src/index.ts` by hand, and never duplicate a backend rule in the frontend: change the entity, then run `yarn build`.
-- The generator uses no OpenAPI library on purpose (see `docs/DEPENDENCIES.md`). It throws on any keyword or shape it does not support. When the API needs one, extend `generate.ts` and cover it in `generate.test.ts`. Never work around the error.
+- Never edit `openapi.json` or `src/generated/` by hand, and never duplicate a backend rule in the frontend: change the entity, then run `yarn build`.
+- The generator uses no OpenAPI library on purpose (see `docs/DEPENDENCIES.md`). It throws on any keyword or shape it does not support. When the API needs one, extend `scripts/schemas.ts` or `scripts/queries.ts` and cover it in the matching `.test.ts`. Never work around the error.
 - To expose a new kind of constraint (e.g. a number range), change every step in the same change:
   1. Add the `RuleKind` and the rule in `Common/Validation.cs`, passing its kind and value to `Must`.
   2. Handle it in `ValidationRulesSchemaTransformer` (the schema keyword and its `x-error-codes` entry).
-  3. Map the keyword and its error code to the Zod check in `generate.ts` (add the keyword to `SUPPORTED_KEYWORDS` if missing), and add the key to its `ErrorCodes` type.
-  4. Add tests in `generate.test.ts`, run `yarn build` and `yarn test`, and check the diffs of `openapi.json` and `src/index.ts`.
+  3. Map the keyword and its error code to the Zod check in `scripts/schemas.ts` (add the keyword to `SUPPORTED_KEYWORDS` if missing), and add the key to its `ErrorCodes` type.
+  4. Add tests in `scripts/schemas.test.ts`, run `yarn build` and `yarn test`, and check the diffs of `openapi.json` and `src/generated/`.
 - A rule without a `RuleKind` (`Custom`) only runs on the backend. Its code is still listed under `x-error-codes.custom` and in `ErrorCode`.
+- The package never creates a `QueryClient`: the app owns it, calls `configureApi({ baseUrl, headers, credentials, onUnauthorized })` once (auth goes there), and passes `invalidateFromMeta` to `MutationCache.onSuccess`. Use the generated options with `useQuery`, `useSuspenseQuery`, `useMutation`, `prefetchQuery`, etc. rather than wrapping them in custom hooks. Override `meta` when a mutation invalidates other resources.
+- `request()` throws an `ApiError` (`status`, `code`, `codes` by field) on any non-2xx response, and parses every response with its Zod schema.
 
 ## Backend Entities
 
@@ -66,7 +70,7 @@ When creating a new feature/endpoint:
 
 - One file per feature/endpoint in apps/backend/src/Api/Features
 - One endpoint per file: `Features/<Feature>/<Action>.cs` (e.g. `Features/Tags/CreateTag.cs`).
-- Every endpoint is a `internal sealed class` inheriting from `ApiEndpoint` (`Configurations/ApiEndpoint.cs`), with the method, path and handler passed to the base constructor. Keep the `()` after the class name:
+- Every endpoint is a `internal sealed class` inheriting from `ApiEndpoint` (`Configurations/ApiEndpoint.cs`), with the method, path and handler passed to the base constructor. Keep the `()` after the class name. The class name becomes the OpenAPI `operationId` and the `Features/<Feature>` folder its tag, which name the generated React Query options and keys:
 
   ```csharp
   internal sealed class GetTag() : ApiEndpoint(HttpMethod.Get, "/tags/{id:guid}", Get)
@@ -111,13 +115,14 @@ From the repository root (all workspaces):
 
 - Build: `yarn build`
 - Test: `yarn test`
+- Type-check: `yarn typecheck`
 - Format: `yarn format`
 - Update dependencies: `yarn update`
-- Before finishing a change, run `yarn build`, `yarn test` and `yarn format`.
+- Before finishing a change, run `yarn build`, `yarn test`, `yarn typecheck` and `yarn format`.
 
 From `apps/backend/` (backend only):
 
-- Build: `dotnet build` (also regenerates `packages/types/openapi.json`)
+- Build: `dotnet build` (also regenerates `packages/api/openapi.json`)
 - Format: `yarn format` (runs `dotnet format` and `csharpier`)
 
 ## Git workflow
@@ -152,7 +157,7 @@ Follow [Conventional Commits](https://www.conventionalcommits.org): `<type>(<sco
 - Description: imperative mood, lowercase, no trailing period, at most 72 characters for the whole first line (e.g. `feat(tags): add color validation`).
 - Add a body after a blank line when the change needs explaining (the why, not the what).
 - Mark breaking changes with `!` after the scope (`feat(api)!: ...`) and a `BREAKING CHANGE:` footer.
-- One logical change per commit. Never commit `wip` messages, secrets or build artifacts (`bin/`, `obj/`). Do commit `packages/types/openapi.json` and `packages/types/src/index.ts` when the API changes.
+- One logical change per commit. Never commit `wip` messages, secrets or build artifacts (`bin/`, `obj/`). Do commit `packages/api/openapi.json` and `packages/api/src/generated/` when the API changes.
 
 ## NEVER DO
 

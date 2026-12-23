@@ -12,7 +12,8 @@
     "build": "turbo run build",
     "format": "turbo run format",
     "update": "turbo run update",
-    "test": "turbo run test"
+    "test": "turbo run test",
+    "typecheck": "turbo run typecheck"
   },
   "devDependencies": {
     "turbo": "^2.11.17"

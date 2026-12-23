@@ -13,7 +13,7 @@
   </ItemGroup>
 
   <PropertyGroup>
-    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../../../packages/types</OpenApiDocumentsDirectory>
+    <OpenApiDocumentsDirectory>$(MSBuildProjectDirectory)/../../../../packages/api</OpenApiDocumentsDirectory>
     <OpenApiGenerateDocumentsOptions>--file-name openapi</OpenApiGenerateDocumentsOptions>
   </PropertyGroup>
 </Project>

@@ -1,0 +1,31 @@
+{
+  "name": "api",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts",
+    "./react-query": "./src/react-query.ts"
+  },
+  "scripts": {
+    "build": "node scripts/generate.ts",
+    "test": "node --test",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "peerDependencies": {
+    "@tanstack/react-query": "^5.108.9"
+  },
+  "peerDependenciesMeta": {
+    "@tanstack/react-query": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@tanstack/react-query": "^5.108.9",
+    "@types/node": "^26.6.12",
+    "backend": "workspace:*",
+    "typescript": "^7.1.2"
+  }
+}

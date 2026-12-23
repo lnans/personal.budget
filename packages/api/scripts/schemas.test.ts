@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { generate, type Document } from "./generate.ts";
-import { CreateTagRequestSchema, CreateTagResponseSchema } from "../src/index.ts";
+import { generateSchemas, type Document } from "./schemas.ts";
+import { CreateTagRequestSchema, CreateTagResponseSchema } from "../src/generated/schemas.ts";
 
 const generateSchema = (schema: object) =>
-  generate({ components: { schemas: { Sample: schema } } } as Document);
+  generateSchemas({ components: { schemas: { Sample: schema } } } as Document);
 
 test("request schemas enforce the backend rules", () => {
   assert.ok(CreateTagRequestSchema.safeParse({ name: "Food", color: "#FF5733" }).success);
@@ -62,7 +62,7 @@ test("optional, nullable, enum and record properties", () => {
 });
 
 test("referenced schemas are declared before their users", () => {
-  const output = generate({
+  const output = generateSchemas({
     components: {
       schemas: {
         A: { type: "object", properties: { b: { $ref: "#/components/schemas/B" } } },
