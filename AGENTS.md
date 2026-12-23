@@ -79,6 +79,12 @@ if (tagResult.IsFailure(out var tagErrors, out var tag))
 }
 ```
 
+## Comments
+
+- Write self-explanatory code: clear names and small methods instead of comments.
+- Add a comment only when the code cannot say it: a non-obvious why, a workaround, a hidden constraint. Never paraphrase what the code does.
+- No XML doc comments (`///`) by default.
+
 ## Errors
 
 - `Error.Validation` → 400 `ValidationProblem` with messages under `errors` and codes under `codes` (both keyed by field).
