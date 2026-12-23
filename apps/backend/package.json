@@ -3,7 +3,7 @@
   "scripts": {
     "build": "dotnet build",
     "test": "DOTNET_CLI_UI_LANGUAGE=en dotnet run --project tests/Api.Tests/Api.Tests.csproj -- --coverage --coverage-output-format cobertura --coverage-output coverage.cobertura.xml --coverage-settings ./tests/settings.coverage.xml --results-directory ./coverage --output detailed --progress off",
-    "format": "dotnet tool restore && dotnet format . --exclude ./src/Personal.Budget.Api/Persistence/Migrations -v d && dotnet csharpier format .",
+    "format": "dotnet tool restore && dotnet format . --exclude ./src/Api/Persistence/Migrations -v d && dotnet csharpier format .",
     "update": "dotnet tool restore && dotnet tool update --all && dotnet outdated -u"
   }
 }
