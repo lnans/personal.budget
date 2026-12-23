@@ -44,6 +44,57 @@
           }
         }
       }
+    },
+    "/tags/{id}": {
+      "put": {
+        "tags": [
+          "Tags"
+        ],
+        "operationId": "EditTag",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditTagRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EditTagResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -76,6 +127,63 @@
         }
       },
       "CreateTagResponse": {
+        "required": [
+          "id",
+          "name",
+          "color",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "EditTagRequest": {
+        "required": [
+          "name",
+          "color"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "maxLength": 15,
+            "minLength": 1,
+            "type": "string",
+            "x-error-codes": {
+              "minLength": "tag.name.required",
+              "maxLength": "tag.name.too_long"
+            }
+          },
+          "color": {
+            "minLength": 1,
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string",
+            "x-error-codes": {
+              "minLength": "tag.color.required",
+              "pattern": "tag.color.invalid"
+            }
+          }
+        }
+      },
+      "EditTagResponse": {
         "required": [
           "id",
           "name",

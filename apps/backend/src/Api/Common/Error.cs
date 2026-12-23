@@ -44,6 +44,12 @@ internal static class ErrorExtensions
             };
     }
 
+    extension(Error error)
+    {
+        public Results<ValidationProblem, ProblemHttpResult> ToResult() =>
+            ((IReadOnlyList<Error>)[error]).ToResult();
+    }
+
     extension(IReadOnlyList<Error> errors)
     {
         private ValidationProblem ToValidationProblem()

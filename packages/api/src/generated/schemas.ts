@@ -16,6 +16,21 @@ export const CreateTagResponseSchema = z.object({
 });
 export type CreateTagResponse = z.infer<typeof CreateTagResponseSchema>;
 
+export const EditTagRequestSchema = z.object({
+  name: z.string().min(1, { error: "tag.name.required" }).max(15, { error: "tag.name.too_long" }),
+  color: z.string().min(1, { error: "tag.color.required" }).regex(new RegExp("^#[0-9A-Fa-f]{6}$"), { error: "tag.color.invalid" }),
+});
+export type EditTagRequest = z.infer<typeof EditTagRequestSchema>;
+
+export const EditTagResponseSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  color: z.string(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export type EditTagResponse = z.infer<typeof EditTagResponseSchema>;
+
 export const HttpValidationProblemDetailsSchema = z.object({
   type: z.string().nullable().optional(),
   title: z.string().nullable().optional(),
