@@ -67,10 +67,10 @@ internal sealed class Tag : AppBaseEntity<Tag>
             .Check(color, nameof(color), ValidColor)
             .Done();
 
-    private static Rule<string> ValidName(Rule<string> r) =>
+    internal static Rule<string> ValidName(Rule<string> r) =>
         r.NotEmpty(Errors.NameRequired).MaxLength(MaxNameLength, Errors.NameTooLong);
 
-    private static Rule<string> ValidColor(Rule<string> r) =>
+    internal static Rule<string> ValidColor(Rule<string> r) =>
         r.NotEmpty(Errors.ColorRequired).Matches(Regexes.HexColorRegex, Errors.ColorInvalid);
 
     private static class Errors

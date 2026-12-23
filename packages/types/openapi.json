@@ -55,10 +55,22 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "maxLength": 15,
+            "minLength": 1,
+            "type": "string",
+            "x-error-codes": [
+              "tag.name.required",
+              "tag.name.too_long"
+            ]
           },
           "color": {
-            "type": "string"
+            "minLength": 1,
+            "pattern": "^#[0-9A-Fa-f]{6}$",
+            "type": "string",
+            "x-error-codes": [
+              "tag.color.required",
+              "tag.color.invalid"
+            ]
           }
         }
       },
@@ -129,6 +141,15 @@
             ]
           },
           "errors": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "codes": {
             "type": "object",
             "additionalProperties": {
               "type": "array",

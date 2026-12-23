@@ -6,7 +6,10 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Api.Features.Tags;
 
-public sealed record CreateTagRequest(string Name, string Color);
+public sealed record CreateTagRequest(
+    [property: ValidatedBy<Tag>(nameof(Tag.ValidName))] string Name,
+    [property: ValidatedBy<Tag>(nameof(Tag.ValidColor))] string Color
+);
 
 public sealed record CreateTagResponse(
     Guid Id,

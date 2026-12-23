@@ -23,7 +23,7 @@ The main rule to follow on this repository is:
 - Constructors are private: one parameterless for EF, one taking the values and `createdAt`, which calls `: base(createdAt)`.
 - Create only through `static Outcome<T> Create(...)`. Modify only through instance methods returning `Outcome<T>`, such as `Edit(...)`.
 - Validate with `Validation.Begin().Check(...).Done()` before changing any state. Return errors, never throw for validation.
-- Put rules in private static `ValidXxx` methods, and the whole validation chain in one private static `Validate(...)` method shared by `Create`, `Edit` and other methods.
+- Put rules in `internal static` `ValidXxx` methods (internal so request records can reference them for OpenAPI), and the whole validation chain in one private static `Validate(...)` method shared by `Create`, `Edit` and other methods.
 - Normalize inputs (e.g. `Trim()`, `ToUpperInvariant()`) before validating them, and assign the normalized values.
 - Put errors in a nested `private static class Errors`, with codes like `entity.field.reason` in snake_case (e.g. `tag.name.too_long`).
 - Put length limits in `private const int`, used by validation, error messages and EF config. No magic numbers.
@@ -39,6 +39,7 @@ In apps/backend/src/Api/Common/Validation.cs
 - Add new rules in this class when missing.
 - A rule is an extension method on `Rule<T>` in a `<Type>Rules` static class (e.g. `StringRules`), built on `Must`, taking an `Error` and returning `Rule<T>`.
 - Name rules after what they check: `NotEmpty`, `MaxLength`, `Matches`, etc.
+- Pass the matching `RuleKind` and its value to `Must` (e.g. `RuleKind.MaxLength, max`) so the rule appears in the OpenAPI document. Add a `RuleKind` and handle it in `Configurations/OpenApi/ValidationRulesSchemaTransformer.cs` when a new kind of constraint is needed. A rule without a kind still exposes its error code.
 
 In apps/backend/src/Api/Common/Regexes.cs
 
@@ -63,6 +64,7 @@ When creating a new feature/endpoint:
 - Use typed route constraints that match the handler type (`{id:guid}`, `{id:int}`).
 - Declare every possible response in the return type with `Results<...>`, and return `TypedResults.*`, never `Results.*`.
 - Declare request and response types as top-level `public sealed record`s in the endpoint's file and namespace, above the endpoint class (not nested in it), named `<Action>Request` / `<Action>Response`.
+- Link every validated request property to its entity rule with `[property: ValidatedBy<TEntity>(nameof(TEntity.ValidXxx))]`. The OpenAPI document then shows its constraints (`minLength`, `maxLength`, `pattern`) and error codes (`x-error-codes`). An unresolvable rule fails the build. Constraints describe the value after the entity's normalization (e.g. `Trim()`).
 - Never return EF entities; map them to the response record.
 - Create entities through their factory method (`Tag.Create(...)`) and return failures with `errors.ToResult()`.
 - Create endpoints return `TypedResults.Created($"/<resource>/{id}", response)` (`201`), declared as `Created<XxxResponse>` in `Results<...>`.

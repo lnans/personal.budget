@@ -1,4 +1,5 @@
 using Api.Common;
+using Api.Configurations.OpenApi;
 using Api.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -22,7 +23,10 @@ internal static class DependencyInjection
         public void AddApiServices() =>
             services
                 .AddSingleton(TimeProvider.System)
-                .AddOpenApi()
+                .AddOpenApi(o =>
+                    o.AddSchemaTransformer<ValidationRulesSchemaTransformer>()
+                        .AddSchemaTransformer<ValidationProblemSchemaTransformer>()
+                )
                 .AddProblemDetails()
                 .AddCors(o =>
                     o.AddDefaultPolicy(p =>
