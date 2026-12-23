@@ -1,0 +1,8 @@
+{
+  "name": "backend",
+  "scripts": {
+    "build": "dotnet build",
+    "format": "dotnet tool restore && dotnet format . --exclude ./src/Personal.Budget.Api/Persistence/Migrations -v d && dotnet csharpier format .",
+    "update": "dotnet tool restore && dotnet tool update --all && dotnet outdated -u"
+  }
+}

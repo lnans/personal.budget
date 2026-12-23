@@ -1,2 +1,10 @@
-# Docker Compose at repo root (copy from backend/.env.production.template)
-.env
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/sdks
+!.yarn/versions
+
+node_modules
+.turbo
+*.log

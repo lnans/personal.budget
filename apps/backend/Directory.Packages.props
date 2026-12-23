@@ -1,0 +1,11 @@
+<Project>
+    <PropertyGroup>
+        <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageVersion Include="Microsoft.AspNetCore.OpenApi" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.EntityFrameworkCore.SqlServer" Version="11.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.ApiDescription.Server" Version="11.0.1" />
+    </ItemGroup>
+</Project>

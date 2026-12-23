@@ -1,3 +1,13 @@
+## Dependencies
+
+The main rule to follow on this repository is:
+
+- Less external dependencies whenever possible.
+- External dependencies allowed from big and well-known libraries (e.g., Microsoft, React, ect...).
+- Avoid adding new dependencies for small utilities or helpers; prefer writing them in-house.
+- Foreach new dependency, ask yourself if it is really necessary and if it could be implemented in-house instead.
+- Foreach new dependency, document why it is necessary under `docs/DEPENDENCIES.md`.
+
 ## Backend Entities
 
 - Location: `Persistence/Entities`, one `internal sealed class` per entity, inheriting `AppBaseEntity<TSelf>`.
@@ -46,26 +56,20 @@ When creating a new feature/endpoint:
 - Route parameters must have exactly the same name in the path and the handler (`{id:guid}` and `Guid id`). The compiler does not check this.
 - Use typed route constraints that match the handler type (`{id:guid}`, `{id:int}`).
 - Declare every possible response in the return type with `Results<...>`, and return `TypedResults.*`, never `Results.*`.
-- Declare request and response types as top-level `public sealed record`s in the endpoint's file and namespace, above the endpoint class (not nested in it), named `<Action>Request` / `<Action>Response` and inheriting from `TypeScriptGenerated`.
+- Declare request and response types as top-level `public sealed record`s in the endpoint's file and namespace, above the endpoint class (not nested in it), named `<Action>Request` / `<Action>Response`.
 - Never return EF entities; map them to the response record.
 - Create entities through their factory method (`Tag.Create(...)`) and return failures with `errors.ToResult()`.
 - Create endpoints return `TypedResults.Created($"/<resource>/{id}", response)` (`201`), declared as `Created<XxxResponse>` in `Results<...>`.
 - Get the current time from `TimeProvider`, never `DateTime.UtcNow` or `DateTimeOffset.UtcNow`.
 - For auth, tags or other metadata, override `Configure(RouteHandlerBuilder builder)`.
 - To extract values from `Outcome<T>`, always use the `IsFailure()` method (never `switch` on the union):
+
 ```csharp
 if (tagResult.IsFailure(out var tagErrors, out var tag))
 {
     return tagErrors.ToResult();
 }
 ```
-
-## Typescript generation
-
-Every API Request and Response type is generated as TypeScript into the `frontend` folder.
-- The project that handle this generation is under `backend/src/Personal.Budget.Generator`
-- All the types are generated under `frontend/src/types.generated.ts`. Never edit this file by hand.
-- The generator throws on any type it does not support: add a mapping in `TypeScriptGenerator` rather than changing the DTO.
 
 ## Errors
 
