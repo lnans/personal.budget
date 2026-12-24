@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223164652_Users";
+    public override string LastMigrationId => "20261224164037_TagsUser";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -106,9 +106,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("UpdatedAt")
                     .HasColumnType("datetimeoffset");
 
+                b.Property<Guid>("UserId")
+                    .HasColumnType("uniqueidentifier");
+
                 b.HasKey("Id");
 
                 b.HasIndex("CreatedAt");
+
+                b.HasIndex("UserId");
 
                 b.ToTable("Tags");
             });
@@ -150,6 +155,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             });
 
         modelBuilder.Entity("Api.Persistence.Entities.Session", b =>
+            {
+                b.HasOne("Api.Persistence.Entities.User", null)
+                    .WithMany()
+                    .HasForeignKey("UserId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("Api.Persistence.Entities.Tag", b =>
             {
                 b.HasOne("Api.Persistence.Entities.User", null)
                     .WithMany()

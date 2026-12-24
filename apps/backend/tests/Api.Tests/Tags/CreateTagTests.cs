@@ -53,6 +53,7 @@ public sealed class CreateTagTests(ApiTestFixture fixture) : ApiTestBase(fixture
         Assert.NotNull(saved);
         Assert.Equal("Groceries", saved.Name);
         Assert.Equal("#FF5733", saved.Color);
+        Assert.Equal(CurrentUser.Id, saved.UserId);
         Assert.Equal(Time.UtcNow, saved.CreatedAt);
         Assert.Equal(Time.UtcNow, saved.UpdatedAt);
         Assert.Null(saved.DeletedAt);

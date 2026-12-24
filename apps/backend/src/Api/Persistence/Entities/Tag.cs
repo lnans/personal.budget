@@ -9,14 +9,16 @@ internal sealed class Tag : AppBaseEntity<Tag>
     private const int MaxNameLength = 15;
     private const int ColorLength = 7;
 
+    public Guid UserId { get; private set; }
     public string Name { get; private set; } = null!;
     public string Color { get; private set; } = null!;
 
     private Tag() { }
 
-    private Tag(string name, string color, DateTimeOffset createdAt)
+    private Tag(Guid userId, string name, string color, DateTimeOffset createdAt)
         : base(createdAt)
     {
+        UserId = userId;
         Name = name;
         Color = color;
     }
@@ -26,11 +28,21 @@ internal sealed class Tag : AppBaseEntity<Tag>
         builder.ToTable("Tags");
         builder.Property(t => t.Name).HasMaxLength(MaxNameLength).IsRequired();
         builder.Property(t => t.Color).HasMaxLength(ColorLength).IsRequired();
+        builder
+            .HasOne<User>()
+            .WithMany()
+            .HasForeignKey(t => t.UserId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         base.Configure(builder);
     }
 
-    public static Outcome<Tag> Create(string name, string color, DateTimeOffset createdAt)
+    public static Outcome<Tag> Create(
+        Guid userId,
+        string name,
+        string color,
+        DateTimeOffset createdAt
+    )
     {
         var (normalizedName, normalizedColor) = Normalize(name, color);
 
@@ -39,7 +51,7 @@ internal sealed class Tag : AppBaseEntity<Tag>
             return errors;
         }
 
-        return new Tag(normalizedName, normalizedColor, createdAt);
+        return new Tag(userId, normalizedName, normalizedColor, createdAt);
     }
 
     public Outcome<Tag> Edit(string name, string color, DateTimeOffset updatedAt)

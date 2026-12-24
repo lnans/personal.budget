@@ -12,9 +12,13 @@ public sealed class EditTagTests(ApiTestFixture fixture) : ApiTestBase(fixture)
 
     private static string Endpoint(Guid id) => $"/tags/{id}";
 
-    private async Task<Tag> SeedTagAsync()
+    private Task<Tag> SeedTagAsync() => SeedTagAsync(CurrentUser.Id);
+
+    private async Task<Tag> SeedTagAsync(Guid userId)
     {
-        Assert.False(Tag.Create("Groceries", "#FF5733", Time.UtcNow).IsFailure(out _, out var tag));
+        Assert.False(
+            Tag.Create(userId, "Groceries", "#FF5733", Time.UtcNow).IsFailure(out _, out var tag)
+        );
         Db.Tags.Add(tag);
         await Db.SaveChangesAsync(Ct);
         Time.UtcNow = EditTime;
@@ -87,6 +91,26 @@ public sealed class EditTagTests(ApiTestFixture fixture) : ApiTestBase(fixture)
 
         var problem = await response.ShouldHaveBodyAsync<ProblemDetails>(HttpStatusCode.NotFound);
         Assert.Equal("tag.not_found", problem.Extensions["code"]?.ToString());
+    }
+
+    [Fact]
+    public async Task Edit_WithOtherUserTag_ReturnsTagNotFound()
+    {
+        var otherUser = await SeedUserAsync("jane", "Jane!Password1");
+        var seeded = await SeedTagAsync(otherUser.Id);
+
+        var response = await Client.PutAsJsonAsync(
+            Endpoint(seeded.Id),
+            new EditTagRequest("Rent", "#00AA00"),
+            Ct
+        );
+
+        var problem = await response.ShouldHaveBodyAsync<ProblemDetails>(HttpStatusCode.NotFound);
+        Assert.Equal("tag.not_found", problem.Extensions["code"]?.ToString());
+        var saved = await Db.Tags.AsNoTracking().SingleAsync(t => t.Id == seeded.Id, Ct);
+        Assert.Equal("Groceries", saved.Name);
+        Assert.Equal(otherUser.Id, saved.UserId);
+        Assert.Equal(TestTimeProvider.StartTime, saved.UpdatedAt);
     }
 
     [Theory]

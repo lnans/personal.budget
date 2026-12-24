@@ -1,3 +1,5 @@
+using System.Security.Claims;
+using Api.Authentication;
 using Api.Common;
 using Api.Configurations;
 using Api.Persistence;
@@ -23,10 +25,16 @@ internal sealed class CreateTag() : ApiEndpoint(HttpMethod.Post, "/tags", Create
 {
     private static async Task<
         Results<Created<CreateTagResponse>, Results<ValidationProblem, ProblemHttpResult>>
-    > Create(CreateTagRequest req, AppDbContext db, TimeProvider time, CancellationToken ct)
+    > Create(
+        CreateTagRequest req,
+        ClaimsPrincipal user,
+        AppDbContext db,
+        TimeProvider time,
+        CancellationToken ct
+    )
     {
         var now = time.GetUtcNow();
-        var tagResult = Tag.Create(req.Name, req.Color, now);
+        var tagResult = Tag.Create(user.UserId, req.Name, req.Color, now);
 
         if (tagResult.IsFailure(out var tagErrors, out var tag))
         {

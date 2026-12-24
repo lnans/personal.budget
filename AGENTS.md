@@ -108,6 +108,7 @@ In apps/backend/src/Api/Authentication. Custom bearer tokens, no JWT nor ASP.NET
 - `ExpiredSessionsCleanup`, a hosted service, deletes every `Auth:SessionCleanupInterval` the sessions whose refresh token expired or that were revoked. Its first run comes one interval after startup. Tests call `DeleteExpiredSessionsAsync` directly.
 - The database only stores SHA-256 hashes of the tokens, and PBKDF2 hashes of the passwords (`PasswordHasher`). Never store or log a token or a password.
 - `BearerAuthenticationHandler` reads `Authorization: Bearer <access token>` and answers `401` with the code `session.unauthorized`. `UseApiEndpoints` documents that `401` on every endpoint that does not allow anonymous access.
+- Data belongs to a user (`Tag.UserId`): create it with `user.UserId`, and filter every query on it. Another user's row answers as not found (`404`), never `403`, so its existence does not leak. Test that case for every endpoint that reads or changes such a row.
 - To get the current user, take a `ClaimsPrincipal user` handler parameter and read `user.UserId` (and `user.SessionId`). Copy them to a local before using them in a query: expression trees cannot hold extension properties.
 - When the database has no user at all, deleted ones included, startup creates the default user from `DefaultUser:Login` and `DefaultUser:Password`, and fails if they are missing or invalid. Override them outside development (`DefaultUser__Password`), and remove them once the user exists.
 
