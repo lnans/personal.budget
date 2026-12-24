@@ -57,6 +57,14 @@ export const createTagMutation = () =>
     meta: { invalidates: [tagsKeys.all] },
   });
 
+export type DeleteTagVariables = { id: string };
+export const deleteTagMutation = () =>
+  mutationOptions({
+    mutationKey: [...tagsKeys.all, "deleteTag"],
+    mutationFn: (variables: DeleteTagVariables) => request({ method: "DELETE", path: `/tags/${encodeURIComponent(variables.id)}` }),
+    meta: { invalidates: [tagsKeys.all] },
+  });
+
 export type EditTagVariables = { id: string; body: EditTagRequest };
 export const editTagMutation = () =>
   mutationOptions({

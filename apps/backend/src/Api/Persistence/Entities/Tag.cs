@@ -69,6 +69,13 @@ internal sealed class Tag : AppBaseEntity<Tag>
         return this;
     }
 
+    public Outcome<Tag> Delete(DateTimeOffset deletedAt)
+    {
+        DeletedAt = deletedAt;
+        UpdatedAt = deletedAt;
+        return this;
+    }
+
     private static (string Name, string Color) Normalize(string? name, string? color) =>
         (name?.Trim() ?? string.Empty, color?.Trim().ToUpperInvariant() ?? string.Empty);
 
