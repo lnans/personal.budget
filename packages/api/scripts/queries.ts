@@ -15,8 +15,11 @@ type Endpoint = {
   queryParams: string[];
   variables: string[];
   body?: string;
-  response?: string;
+  response?: Response;
 };
+
+// `schema` is the schema to import, `parser` the expression that parses the response with it.
+type Response = { schema: string; parser: string };
 
 export function generateQueries(document: Document): string {
   const endpoints = Object.entries(document.paths ?? {})
@@ -89,7 +92,7 @@ function bodyOf(operation: Operation, where: string): string | undefined {
   return refOf(content[JSON_CONTENT]?.schema, `${where} request body`);
 }
 
-function responseOf(operation: Operation, where: string): string | undefined {
+function responseOf(operation: Operation, where: string): Response | undefined {
   const success = Object.keys(operation.responses ?? {})
     .filter((status) => /^2\d\d$/.test(status))
     .sort()[0];
@@ -101,7 +104,14 @@ function responseOf(operation: Operation, where: string): string | undefined {
   if (!content) {
     return undefined;
   }
-  return schemaName(refOf(content[JSON_CONTENT]?.schema, `${where} ${success} response`));
+  const schema = content[JSON_CONTENT]?.schema;
+  const at = `${where} ${success} response`;
+  if (schema?.type === "array") {
+    const items = schemaName(refOf(schema.items, `${at} items`));
+    return { schema: items, parser: `z.array(${items})` };
+  }
+  const name = schemaName(refOf(schema, at));
+  return { schema: name, parser: name };
 }
 
 function refOf(schema: Schema | undefined, where: string): string {
@@ -134,7 +144,8 @@ function importsOf(endpoints: Endpoint[]): string[] {
     ...(endpoints.some((e) => !isQuery(e)) ? ["mutationOptions"] : []),
     ...(endpoints.some(isQuery) ? ["queryOptions"] : []),
   ];
-  const values = endpoints.flatMap((e) => (e.response ? [e.response] : []));
+  const values = endpoints.flatMap((e) => (e.response ? [e.response.schema] : []));
+  const usesZod = endpoints.some((e) => e.response && e.response.parser !== e.response.schema);
   const types = endpoints.flatMap((e) => (e.body ? [`type ${e.body}`] : []));
   const schemas = [...new Set([...values, ...types])].sort((a, b) =>
     a.replace("type ", "").localeCompare(b.replace("type ", "")),
@@ -142,6 +153,7 @@ function importsOf(endpoints: Endpoint[]): string[] {
 
   return [
     `import { ${kinds.join(", ")} } from "@tanstack/react-query";`,
+    ...(usesZod ? ['import { z } from "zod";'] : []),
     'import { request } from "../client.ts";',
     ...(schemas.length > 0 ? [`import { ${schemas.join(", ")} } from "./schemas.ts";`] : []),
   ];
@@ -214,7 +226,7 @@ function requestOf(endpoint: Endpoint, cancellable: boolean): string {
       : []),
     ...(endpoint.body ? ["body: variables.body"] : []),
     ...(cancellable ? ["signal"] : []),
-    ...(endpoint.response ? [`response: ${endpoint.response}`] : []),
+    ...(endpoint.response ? [`response: ${endpoint.response.parser}`] : []),
   ];
   return `{ ${options.join(", ")} }`;
 }

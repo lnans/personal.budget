@@ -62,6 +62,30 @@ test("endpoints without variables take no arguments", () => {
   assert.doesNotMatch(output, /ListTagsVariables/);
 });
 
+test("array responses are parsed as arrays of their items", () => {
+  const output = generateFor("/tags", "get", {
+    operationId: "ListTags",
+    tags: ["Tags"],
+    responses: {
+      "200": { content: { "application/json": { schema: { type: "array", items: ref("ListTagsItem") } } } },
+    },
+  });
+
+  assert.match(output, /import \{ z \} from "zod";/);
+  assert.match(output, /import \{ ListTagsItemSchema \} from "\.\/schemas\.ts";/);
+  assert.match(output, /response: z\.array\(ListTagsItemSchema\) \}\)/);
+});
+
+test("ref responses do not import zod", () => {
+  const output = generateFor("/tags", "get", {
+    operationId: "ListTags",
+    tags: ["Tags"],
+    responses: { "200": json("ListTagsResponse") },
+  });
+
+  assert.doesNotMatch(output, /from "zod"/);
+});
+
 test("unsupported operations throw", () => {
   const base = { operationId: "GetTag", tags: ["Tags"], responses: { "200": json("Tag") } };
 
@@ -74,6 +98,10 @@ test("unsupported operations throw", () => {
   assert.throws(
     () => generateFor("/tags", "get", { ...base, responses: { "200": { content: { "application/json": { schema: { type: "object" } } } } } }),
     /Only JSON '\$ref' schemas/,
+  );
+  assert.throws(
+    () => generateFor("/tags", "get", { ...base, responses: { "200": { content: { "application/json": { schema: { type: "array", items: { type: "string" } } } } } } }),
+    /Only JSON '\$ref' schemas are supported at 'GET \/tags 200 response items'/,
   );
   assert.throws(() => generateFor("/tags/{id}", "get", base), /Undeclared path parameter 'id'/);
 });
