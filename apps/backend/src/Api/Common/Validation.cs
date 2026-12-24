@@ -69,13 +69,11 @@ internal static class StringRules
         public Rule<string> NotEmpty(Error error) =>
             r.Must(v => !string.IsNullOrWhiteSpace(v), error, RuleKind.MinLength, 1);
 
+        public Rule<string> MinLength(int min, Error error) =>
+            r.Must(v => v is not null && v.Length >= min, error, RuleKind.MinLength, min);
+
         public Rule<string> MaxLength(int max, Error error) =>
-            r.Must(
-                v => string.IsNullOrWhiteSpace(v) || v.Length <= max,
-                error,
-                RuleKind.MaxLength,
-                max
-            );
+            r.Must(v => v is null || v.Length <= max, error, RuleKind.MaxLength, max);
 
         public Rule<string> Matches(Regex regex, Error error) =>
             r.Must(

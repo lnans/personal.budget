@@ -73,9 +73,7 @@ internal sealed class Tag : AppBaseEntity<Tag>
     internal static Rule<string> ValidColor(Rule<string> r) =>
         r.NotEmpty(Errors.ColorRequired).Matches(Regexes.HexColorRegex, Errors.ColorInvalid);
 
-    internal static Error NotFound => Errors.NotFound;
-
-    private static class Errors
+    internal static class Errors
     {
         public static readonly Error NotFound = Error.NotFound("tag.not_found", "Tag not found.");
         public static readonly Error NameRequired = Error.Validation(

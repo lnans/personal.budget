@@ -8,6 +8,7 @@ internal enum ErrorType
     Validation,
     NotFound,
     Conflict,
+    Unauthorized,
 }
 
 internal readonly record struct Error(
@@ -28,6 +29,9 @@ internal readonly record struct Error(
 
     public static Error Conflict(string code, string description) =>
         new(ErrorType.Conflict, code, description);
+
+    public static Error Unauthorized(string code, string description) =>
+        new(ErrorType.Unauthorized, code, description);
 }
 
 internal static class ErrorExtensions
@@ -40,6 +44,7 @@ internal static class ErrorExtensions
                 ErrorType.Validation => StatusCodes.Status400BadRequest,
                 ErrorType.NotFound => StatusCodes.Status404NotFound,
                 ErrorType.Conflict => StatusCodes.Status409Conflict,
+                ErrorType.Unauthorized => StatusCodes.Status401Unauthorized,
                 _ => StatusCodes.Status500InternalServerError,
             };
     }

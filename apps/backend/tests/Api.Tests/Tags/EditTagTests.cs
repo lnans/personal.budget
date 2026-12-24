@@ -167,4 +167,20 @@ public sealed class EditTagTests(ApiTestFixture fixture) : ApiTestBase(fixture)
         Assert.Equal("#FF5733", saved.Color);
         Assert.Equal(TestTimeProvider.StartTime, saved.UpdatedAt);
     }
+
+    [Fact]
+    public async Task Edit_WithoutToken_ReturnsUnauthorized()
+    {
+        var seeded = await SeedTagAsync();
+
+        var response = await AnonymousClient.PutAsJsonAsync(
+            Endpoint(seeded.Id),
+            new EditTagRequest("Rent", "#00AA00"),
+            Ct
+        );
+
+        await response.ShouldBeUnauthorizedAsync();
+        var saved = await Db.Tags.AsNoTracking().SingleAsync(t => t.Id == seeded.Id, Ct);
+        Assert.Equal("Groceries", saved.Name);
+    }
 }

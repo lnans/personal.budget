@@ -29,7 +29,7 @@ internal sealed class EditTag() : ApiEndpoint(HttpMethod.Put, "/tags/{id:guid}",
         var tag = await db.Tags.FirstOrDefaultAsync(t => t.Id == id, ct);
         if (tag is null)
         {
-            return Tag.NotFound.ToResult();
+            return Tag.Errors.NotFound.ToResult();
         }
 
         if (tag.Edit(req.Name, req.Color, time.GetUtcNow()).IsFailure(out var tagErrors, out _))

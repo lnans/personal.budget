@@ -1,3 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
 namespace Api.Configurations;
 
 internal abstract class ApiEndpoint(HttpMethod method, string path, Delegate handler)
@@ -24,6 +27,22 @@ internal static class ApiEndpointExtensions
                 .WithName(type.Name)
                 .WithTags(FeatureOf(type));
             endpoint.Configure(builder);
+            builder.Add(DocumentUnauthorizedResponse);
+        }
+    }
+
+    // Runs after Configure, once AllowAnonymous is known.
+    private static void DocumentUnauthorizedResponse(EndpointBuilder endpoint)
+    {
+        if (!endpoint.Metadata.OfType<IAllowAnonymous>().Any())
+        {
+            endpoint.Metadata.Add(
+                new ProducesResponseTypeMetadata(
+                    StatusCodes.Status401Unauthorized,
+                    typeof(ProblemDetails),
+                    ["application/problem+json"]
+                )
+            );
         }
     }
 

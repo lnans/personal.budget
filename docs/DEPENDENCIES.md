@@ -33,6 +33,8 @@ Pinned in `apps/backend/Directory.Packages.props` (central package management).
 | `Microsoft.AspNetCore.OpenApi`               | Produces the OpenAPI document describing the endpoints.                                              |
 | `Microsoft.Extensions.ApiDescription.Server` | Writes that OpenAPI document to `packages/api/openapi.json` at build time. Build-only.             |
 
+Authentication is written in-house (`src/Api/Authentication`) instead of using `Microsoft.AspNetCore.Authentication.JwtBearer` or ASP.NET Identity. The API is its own and only token issuer, so random tokens looked up in the database are enough: they need no signing key, and signing out or changing the password revokes them at once. Passwords are hashed with the PBKDF2 of `System.Security.Cryptography`.
+
 ### NuGet packages (tests)
 
 Used only by `apps/backend/tests/Api.Tests`, pinned in the same `Directory.Packages.props`.

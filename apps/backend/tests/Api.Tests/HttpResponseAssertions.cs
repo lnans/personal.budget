@@ -28,6 +28,22 @@ internal static class HttpResponseAssertions
             return body;
         }
 
+        public async Task ShouldBeProblemAsync(HttpStatusCode expected, string expectedCode)
+        {
+            var problem = await response.ShouldHaveBodyAsync<ProblemCode>(expected);
+
+            Assert.Equal(expectedCode, problem.Code);
+        }
+
+        public async Task ShouldBeUnauthorizedAsync()
+        {
+            await response.ShouldBeProblemAsync(
+                HttpStatusCode.Unauthorized,
+                "session.unauthorized"
+            );
+            Assert.Equal("Bearer", response.Headers.WwwAuthenticate.ToString());
+        }
+
         public async Task ShouldBeValidationProblemAsync(Dictionary<string, string[]> expectedCodes)
         {
             var problem = await response.ShouldHaveBodyAsync<ValidationProblemCodes>(
@@ -39,6 +55,8 @@ internal static class HttpResponseAssertions
     }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private sealed record ProblemCode(string Code);
 
     private sealed record ValidationProblemCodes(Dictionary<string, string[]> Codes);
 }

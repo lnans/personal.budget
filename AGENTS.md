@@ -17,7 +17,7 @@ The contract flows in one direction, and each step is generated from the previou
 1. Entity rules (`ValidXxx`) are the single source of truth for validation.
 2. `ValidationRulesSchemaTransformer` writes them into `packages/api/openapi.json` at `dotnet build`: `minLength`, `maxLength`, `pattern`, and `x-error-codes` (`{ minLength, maxLength, pattern, custom: [...] }`, the backend error code of each keyword).
 3. `packages/api/scripts/generate.ts` turns `openapi.json` into `packages/api/src/generated/`:
-   - `schemas.ts` (`scripts/schemas.ts`): for each schema a `<Name>Schema` Zod constant and a `<Name>` type (`z.infer`). Each check fails with its backend error code as message (`.max(15, { error: "tag.name.too_long" })`). Also the `ErrorCode` union of every code.
+   - `schemas.ts` (`scripts/schemas.ts`): for each schema a `<Name>Schema` Zod constant and a `<Name>` type (`z.infer`). Each check fails with its backend error code as message (`.max(15, { error: "tag.name.too_long" })`). Also the `ErrorCode` union of every validation rule code (`x-error-codes`). Problem codes (`tag.not_found`, `session.unauthorized`) and checks without a rule (`user.current_password.incorrect`) are not in it.
    - `queries.ts` (`scripts/queries.ts`): per resource (the endpoint's tag) a `<resource>Keys` factory, then per endpoint a `<operationId>Query(variables)` (`queryOptions`, for `GET`) or `<operationId>Mutation()` (`mutationOptions`, with `meta: { invalidates: [<resource>Keys.all] }`). Variables are the path and query parameters plus `body`.
 
 Rules:
@@ -44,11 +44,12 @@ Rules:
 - Validate with `Validation.Begin().Check(...).Done()` before changing any state. Return errors, never throw for validation.
 - Put rules in `internal static` `ValidXxx` methods (internal so request records can reference them for OpenAPI), and the whole validation chain in one private static `Validate(...)` method shared by `Create`, `Edit` and other methods.
 - Normalize inputs (e.g. `Trim()`, `ToUpperInvariant()`) before validating them, and assign the normalized values.
-- Put errors in a nested `private static class Errors`, with codes like `entity.field.reason` in snake_case (e.g. `tag.name.too_long`).
+- Put errors in a nested `internal static class Errors`, with codes like `entity.field.reason` in snake_case (e.g. `tag.name.too_long`). Endpoints use them directly (`Tag.Errors.NotFound`): never forward an error through another member of the entity.
 - Put length limits in `private const int`, used by validation, error messages and EF config. No magic numbers.
 - Never edit files in `Persistence/Migrations` by hand; generate them with `dotnet ef migrations add <Name> --project src/Api -o Persistence/Migrations` (from `apps/backend/`).
 - Configure EF in the entity's `Configure` override: set the table name (plural) and properties, then call `base.Configure(builder)` last.
 - Never call `DateTimeOffset.UtcNow` in an entity. Receive dates as parameters.
+- Entities only depend on `Common` and EF, never on services or helpers such as `Authentication`. Take what those produce as parameters instead: values (`accessTokenHash`) or a function (`Func<string, string> hashPassword`). Checks that need such a helper (e.g. the current password) belong in the endpoint, before calling the entity.
 - Soft delete only, through `DeletedAt`. The base query filter already hides deleted rows.
 
 ## Backend Validation rules
@@ -89,6 +90,7 @@ When creating a new feature/endpoint:
 - Create endpoints return `TypedResults.Created($"/<resource>/{id}", response)` (`201`), declared as `Created<XxxResponse>` in `Results<...>`.
 - Get the current time from `TimeProvider`, never `DateTime.UtcNow` or `DateTimeOffset.UtcNow`.
 - For auth, tags or other metadata, override `Configure(RouteHandlerBuilder builder)`.
+- Every endpoint requires a signed-in user (fallback authorization policy). Only public endpoints call `builder.AllowAnonymous()` in `Configure`. See [Authentication](#backend-authentication).
 - To extract values from `Outcome<T>`, always use the `IsFailure()` method (never `switch` on the union):
 
 ```csharp
@@ -98,6 +100,16 @@ if (tagResult.IsFailure(out var tagErrors, out var tag))
 }
 ```
 
+## Backend authentication
+
+In apps/backend/src/Api/Authentication. Custom bearer tokens, no JWT nor ASP.NET Identity (see `docs/DEPENDENCIES.md`).
+
+- `POST /auth/sign-in` checks the credentials (a `400` with `user.credentials.invalid` under the `""` field when wrong, checked in constant time whether the login exists or not) and starts a `Session`: a random access token and refresh token (`SessionTokens`), with lifetimes from `Auth:AccessTokenLifetime` and `Auth:RefreshTokenLifetime`. `POST /auth/refresh` rotates both tokens (`RefreshTokenHash` is a concurrency token: of two refreshes with the same token, only one succeeds), `POST /auth/sign-out` revokes the session, `PUT /auth/password` revokes every other session of the user.
+- The database only stores SHA-256 hashes of the tokens, and PBKDF2 hashes of the passwords (`PasswordHasher`). Never store or log a token or a password.
+- `BearerAuthenticationHandler` reads `Authorization: Bearer <access token>` and answers `401` with the code `session.unauthorized`. `UseApiEndpoints` documents that `401` on every endpoint that does not allow anonymous access.
+- To get the current user, take a `ClaimsPrincipal user` handler parameter and read `user.UserId` (and `user.SessionId`). Copy them to a local before using them in a query: expression trees cannot hold extension properties.
+- When the database has no user at all, deleted ones included, startup creates the default user from `DefaultUser:Login` and `DefaultUser:Password`, and fails if they are missing or invalid. Override them outside development (`DefaultUser__Password`), and remove them once the user exists.
+
 ## Backend tests
 
 In apps/backend/tests/Api.Tests (one project, testing the API end to end through HTTP against a real SQL Server started by Testcontainers: Docker must be running).
@@ -105,6 +117,8 @@ In apps/backend/tests/Api.Tests (one project, testing the API end to end through
 - One test class per endpoint: `<Feature>/<Action>Tests.cs` (e.g. `Tags/CreateTagTests.cs`), `public sealed`, inheriting `ApiTestBase` (which puts it in the shared collection: one container, tests run one at a time).
 - Name tests `<Action>_<Condition>_<Expectation>` (e.g. `Create_WithTooLongName_ReturnsNameTooLong`).
 - Send requests with `Client` and the endpoint's request record, and pass `Ct` to every async call.
+- `Client` is signed in as `CurrentUser` (`CurrentUserLogin` / `CurrentUserPassword`), `AnonymousClient` is not. Pass `authenticated: false` to `ApiTestBase` for a test that needs no seeded user. Use `SeedUserAsync`, `SignInAsync` and `ClientWithToken` for other users and sessions.
+- Every authenticated endpoint has a `<Action>_WithoutToken_ReturnsUnauthorized` test (`ShouldBeUnauthorizedAsync`).
 - Use xunit's built-in `Assert` and the helpers of `HttpResponseAssertions` (`ShouldHaveStatusAsync`, `ShouldHaveBodyAsync<T>`, `ShouldBeValidationProblemAsync`). No assertion library.
 - Assert error codes as string literals (`"tag.name.required"`), as the frontend sees them: never reference the entity's `Errors`.
 - Seed and check the database with `Db` (a context separate from the API's). The database is emptied after every test.
@@ -121,7 +135,7 @@ In apps/backend/tests/Api.Tests (one project, testing the API end to end through
 ## Errors
 
 - `Error.Validation` → 400 `ValidationProblem` with messages under `errors` and codes under `codes` (both keyed by field).
-- `Error.NotFound` → 404, `Error.Conflict` → 409, `Error.Failure` → 500, as `ProblemDetails` with the code under `code`.
+- `Error.Unauthorized` → 401, `Error.NotFound` → 404, `Error.Conflict` → 409, `Error.Failure` → 500, as `ProblemDetails` with the code under `code`.
 
 ## Commands
 

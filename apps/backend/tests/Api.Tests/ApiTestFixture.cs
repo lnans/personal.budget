@@ -1,4 +1,5 @@
 using Api.Persistence;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -19,7 +20,7 @@ public sealed class ApiTestFixture : IAsyncLifetime
 
     internal TestTimeProvider Time { get; } = new();
     internal IServiceProvider Services => _factory.Services;
-    public HttpClient Client { get; private set; } = null!;
+    private HttpClient _startupClient = null!;
 
     public async ValueTask InitializeAsync()
     {
@@ -27,9 +28,25 @@ public sealed class ApiTestFixture : IAsyncLifetime
 
         _factory = new ApiFactory(_database.GetConnectionString(), Time);
 
-        // Creating the client starts the app, which applies the migrations.
-        Client = _factory.CreateClient();
+        // Creating the client starts the app, which applies the migrations and seeds the default
+        // user: tests start from an empty database instead.
+        _startupClient = _factory.CreateClient();
+        await ResetAsync();
     }
+
+    public HttpClient CreateClient() => _factory.CreateClient();
+
+    // Starts another instance of the API on the same database, with these settings overridden.
+    internal WebApplicationFactory<IAssemblyMarker> WithSettings(
+        IReadOnlyDictionary<string, string?> settings
+    ) =>
+        _factory.WithWebHostBuilder(builder =>
+        {
+            foreach (var (key, value) in settings)
+            {
+                builder.UseSetting(key, value);
+            }
+        });
 
     public async Task ResetAsync()
     {
@@ -42,7 +59,7 @@ public sealed class ApiTestFixture : IAsyncLifetime
 
     public async ValueTask DisposeAsync()
     {
-        Client.Dispose();
+        _startupClient.Dispose();
         await _factory.DisposeAsync();
         await _database.DisposeAsync();
     }

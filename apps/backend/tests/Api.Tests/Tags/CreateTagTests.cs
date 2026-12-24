@@ -137,4 +137,17 @@ public sealed class CreateTagTests(ApiTestFixture fixture) : ApiTestBase(fixture
         await response.ShouldHaveStatusAsync(HttpStatusCode.BadRequest);
         Assert.Empty(Db.Tags);
     }
+
+    [Fact]
+    public async Task Create_WithoutToken_ReturnsUnauthorized()
+    {
+        var response = await AnonymousClient.PostAsJsonAsync(
+            Endpoint,
+            new CreateTagRequest("Groceries", "#FF5733"),
+            Ct
+        );
+
+        await response.ShouldBeUnauthorizedAsync();
+        Assert.Empty(Db.Tags);
+    }
 }

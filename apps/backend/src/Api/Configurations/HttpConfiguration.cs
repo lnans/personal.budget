@@ -17,6 +17,8 @@ internal static class HttpConfiguration
         app.UseForwardedHeaders(forwardedHeaders)
             .UseExceptionHandler()
             .UseStatusCodePages()
-            .UseCors();
+            .UseCors()
+            .UseAuthentication()
+            .UseAuthorization();
     }
 }

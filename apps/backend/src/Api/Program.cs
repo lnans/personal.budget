@@ -11,6 +11,7 @@ var services = builder.Services;
 
 services.AddAppSettings(builder.Configuration);
 services.AddApiServices();
+services.AddAuthServices();
 services.AddPersistenceServices();
 
 var app = builder.Build();
@@ -20,10 +21,10 @@ app.UseApiEndpoints();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.MapOpenApi().AllowAnonymous();
 }
 
-// The build-time OpenAPI generator runs this entry point: never touch the database then.
+// The build-time OpenAPI Generator runs this entry point: never touch the database then.
 var isGeneratingOpenApi = Assembly.GetEntryAssembly()?.GetName().Name == "GetDocument.Insider";
 if (!isGeneratingOpenApi)
 {

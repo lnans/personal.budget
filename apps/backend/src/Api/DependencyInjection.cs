@@ -1,6 +1,9 @@
+using Api.Authentication;
 using Api.Common;
 using Api.Configurations.OpenApi;
 using Api.Persistence;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -18,7 +21,31 @@ internal static class DependencyInjection
                     s => !string.IsNullOrWhiteSpace(s.Database),
                     "The 'Database' connection string is missing."
                 )
+                .Validate(
+                    s => s.Auth.AccessTokenLifetime > TimeSpan.Zero,
+                    "'Auth:AccessTokenLifetime' must be a positive duration."
+                )
+                .Validate(
+                    s => s.Auth.RefreshTokenLifetime > s.Auth.AccessTokenLifetime,
+                    "'Auth:RefreshTokenLifetime' must be longer than 'Auth:AccessTokenLifetime'."
+                )
                 .ValidateOnStart();
+
+        public void AddAuthServices()
+        {
+            services
+                .AddAuthentication(BearerAuthenticationHandler.SchemeName)
+                .AddScheme<AuthenticationSchemeOptions, BearerAuthenticationHandler>(
+                    BearerAuthenticationHandler.SchemeName,
+                    configureOptions: null
+                );
+
+            services
+                .AddAuthorizationBuilder()
+                .SetFallbackPolicy(
+                    new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()
+                );
+        }
 
         public void AddApiServices() =>
             services
@@ -26,6 +53,8 @@ internal static class DependencyInjection
                 .AddOpenApi(o =>
                     o.AddSchemaTransformer<ValidationRulesSchemaTransformer>()
                         .AddSchemaTransformer<ValidationProblemSchemaTransformer>()
+                        .AddDocumentTransformer<BearerSecurityTransformer>()
+                        .AddOperationTransformer<BearerSecurityTransformer>()
                 )
                 .AddProblemDetails()
                 .AddCors(o =>
