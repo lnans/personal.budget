@@ -56,6 +56,15 @@ export const HttpValidationProblemDetailsSchema = z.object({
 });
 export type HttpValidationProblemDetails = z.infer<typeof HttpValidationProblemDetailsSchema>;
 
+export const ListTagsItemSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  color: z.string(),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+});
+export type ListTagsItem = z.infer<typeof ListTagsItemSchema>;
+
 export const ProblemDetailsSchema = z.object({
   type: z.string().nullable().optional(),
   title: z.string().nullable().optional(),
