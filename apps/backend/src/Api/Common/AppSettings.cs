@@ -11,6 +11,7 @@ internal sealed class AuthSettings
 {
     public TimeSpan AccessTokenLifetime { get; init; }
     public TimeSpan RefreshTokenLifetime { get; init; }
+    public TimeSpan SessionCleanupInterval { get; init; }
 }
 
 // Only read when the database has no user yet: it can be removed from the configuration afterwards.

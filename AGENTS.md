@@ -50,7 +50,7 @@ Rules:
 - Configure EF in the entity's `Configure` override: set the table name (plural) and properties, then call `base.Configure(builder)` last.
 - Never call `DateTimeOffset.UtcNow` in an entity. Receive dates as parameters.
 - Entities only depend on `Common` and EF, never on services or helpers such as `Authentication`. Take what those produce as parameters instead: values (`accessTokenHash`) or a function (`Func<string, string> hashPassword`). Checks that need such a helper (e.g. the current password) belong in the endpoint, before calling the entity.
-- Soft delete only, through `DeletedAt`. The base query filter already hides deleted rows.
+- Soft delete only, through `DeletedAt`. The base query filter already hides deleted rows. The one exception is `Session`: `ExpiredSessionsCleanup` deletes the expired and revoked ones for good.
 
 ## Backend Validation rules
 
@@ -105,6 +105,7 @@ if (tagResult.IsFailure(out var tagErrors, out var tag))
 In apps/backend/src/Api/Authentication. Custom bearer tokens, no JWT nor ASP.NET Identity (see `docs/DEPENDENCIES.md`).
 
 - `POST /auth/sign-in` checks the credentials (a `400` with `user.credentials.invalid` under the `""` field when wrong, checked in constant time whether the login exists or not) and starts a `Session`: a random access token and refresh token (`SessionTokens`), with lifetimes from `Auth:AccessTokenLifetime` and `Auth:RefreshTokenLifetime`. `POST /auth/refresh` rotates both tokens (`RefreshTokenHash` is a concurrency token: of two refreshes with the same token, only one succeeds), `POST /auth/sign-out` revokes the session, `PUT /auth/password` revokes every other session of the user.
+- `ExpiredSessionsCleanup`, a hosted service, deletes every `Auth:SessionCleanupInterval` the sessions whose refresh token expired or that were revoked. Its first run comes one interval after startup. Tests call `DeleteExpiredSessionsAsync` directly.
 - The database only stores SHA-256 hashes of the tokens, and PBKDF2 hashes of the passwords (`PasswordHasher`). Never store or log a token or a password.
 - `BearerAuthenticationHandler` reads `Authorization: Bearer <access token>` and answers `401` with the code `session.unauthorized`. `UseApiEndpoints` documents that `401` on every endpoint that does not allow anonymous access.
 - To get the current user, take a `ClaimsPrincipal user` handler parameter and read `user.UserId` (and `user.SessionId`). Copy them to a local before using them in a query: expression trees cannot hold extension properties.

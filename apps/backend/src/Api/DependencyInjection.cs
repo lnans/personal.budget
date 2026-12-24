@@ -29,6 +29,10 @@ internal static class DependencyInjection
                     s => s.Auth.RefreshTokenLifetime > s.Auth.AccessTokenLifetime,
                     "'Auth:RefreshTokenLifetime' must be longer than 'Auth:AccessTokenLifetime'."
                 )
+                .Validate(
+                    s => s.Auth.SessionCleanupInterval > TimeSpan.Zero,
+                    "'Auth:SessionCleanupInterval' must be a positive duration."
+                )
                 .ValidateOnStart();
 
         public void AddAuthServices()
@@ -44,6 +48,12 @@ internal static class DependencyInjection
                 .AddAuthorizationBuilder()
                 .SetFallbackPolicy(
                     new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build()
+                );
+
+            services
+                .AddSingleton<ExpiredSessionsCleanup>()
+                .AddHostedService(provider =>
+                    provider.GetRequiredService<ExpiredSessionsCleanup>()
                 );
         }
 
